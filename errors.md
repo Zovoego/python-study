@@ -1,0 +1,619 @@
+# Python 报错手册
+
+> 报错时翻这个。不用先懂原理，先修对，再回头理解。
+> 读报错的顺序：**最后一行（错误类型）→ `line N`（哪一行）→ `^^^^` 箭头（指在哪）**。
+> 不要从 `Traceback` 开始读。
+
+---
+
+## 0. 急救区（30 秒定位）
+
+> 只放最常撞的 11 个。一个都对不上，再往下翻详解。
+
+| 最后一行长这样 | 大概率是 | 第一反应 |
+|---|---|---|
+| `SyntaxError: unterminated string literal` | 引号没配对 | 找没闭合的引号；**中文引号 “” 也报这个** |
+| `SyntaxError: expected ':'` | 少了冒号 | 上一行 `if` / `for` / `def` / `else` 末尾补 `:` |
+| `SyntaxError: invalid syntax` | 语法乱 | 看这行和上一行：`=` 写成 `==`？括号没闭合？ |
+| `IndentationError: expected an indented block` | 冒号后没缩进 | 下一行缩进 4 个空格 |
+| `NameError: name 'x' is not defined` | 名字没定义 | 拼写？忘赋值？忘加引号？ |
+| `TypeError: can only concatenate str` | 字符串 + 数字 | 要算数用 `int()`，要拼接用 `str()` |
+| `TypeError: ... 'NoneType' and 'int'` | 函数没 `return` | 函数末尾加 `return` |
+| `ValueError: invalid literal for int()` | 这段字不能转数字 | `"1.75"` 用 `float()`；`"15K"` 先 `replace("K", "")` |
+| `IndexError: list index out of range` | 下标超了 | 下标从 0 开始，`len(a) - 1` 是最大 |
+| `KeyError: 'xxx'` | 字典没这个键 | 键名拼错？用 `.get()` 兜底 |
+| `AttributeError: 'str' object has no attribute` | 方法名拼错 | 看引号里那个词 |
+| `FileNotFoundError` | 文件不存在 | 路径写错？先用 `os.path.exists` 判断 |
+
+---
+
+## 1. 速查表（十一种）
+
+| 错误 | 一句话 | 第一反应 |
+|---|---|---|
+| `SyntaxError` | 语法写错 | 查引号、括号、冒号，注意中文标点 |
+| `NameError` | 名字没见过 | 查拼写、有没有赋值、忘没忘加引号 |
+| `TypeError` | 类型不对付 | 哪边是字符串？决定 `int()` 还是 `str()` |
+| `ValueError` | 类型对，值不行 | 内容能不能转？小数要用 `float()` |
+| `IndexError` | 位置不存在 | 下标从 0 开始，数一下长度 |
+| `KeyError` | 键不存在 | 用 `.get()` 或先判断 `in` |
+| `AttributeError` | 没这个方法 | 方法名拼错了 |
+| `ZeroDivisionError` | 除以零 | 检查分母，尤其是算平均值时 |
+| `FileNotFoundError` | 文件不存在 | 路径对不对？不确定就用 `try/except` |
+| `IndentationError` | 缩进不对 | 统一 4 个空格，别用 Tab |
+| `UnboundLocalError` | 局部变量没赋值就用 | 函数里给这名字赋过值吗？改用「参数进、return 出」 |
+
+---
+
+## 2. 十一种报错详解
+
+### 1. `NameError` —— 名字没见过
+
+```
+NameError: name 'hello' is not defined. Did you mean: 'help'?
+```
+
+**什么意思**：你用了一个名字，但程序里从没定义过它。
+
+**怎么修**：检查拼写；或者先给它赋值；或者你忘了加引号（`hello` 和 `"hello"` 是两回事）。
+
+```python
+print(hello)      # ❌ 没引号，电脑当它是一个名字
+print("hello")    # ✅ 这是文字
+```
+
+---
+
+### 2. `TypeError` —— 类型不对付
+
+```
+TypeError: can only concatenate str (not "int") to str
+```
+
+**什么意思**：两个类型不能一起做这件事。`+` 只能「字符串+字符串」或「数字+数字」。
+
+**怎么修**：先想清楚你要什么，再选一边转换。
+
+```python
+"20" + 1                # ❌
+int("20") + 1           # ✅ 21   要算数
+"20" + str(1)           # ✅ "201" 要拼接
+```
+
+**另一种长相**（算术运算时）：
+
+```
+TypeError: unsupported operand type(s) for +: 'int' and 'str'
+```
+
+意思一样，只是发生在数字那边而不是字符串那边。
+
+---
+
+### 3. `SyntaxError` —— 语法写错
+
+```
+SyntaxError: unterminated string literal (detected at line 20)
+```
+
+**什么意思**：`unterminated` = 没结束，`string literal` = 字符串字面量。**引号没配对**。
+
+**常见原因**：
+
+| 现象 | 原因 |
+|---|---|
+| `unterminated string literal` | 少一个引号，或用了中文引号 `“”` |
+| `invalid syntax` | 少了冒号、括号没闭合、写了 `=` 而不是 `==` |
+| `expected ':'` | `if` / `for` / `def` 那行末尾少了冒号 |
+
+**中文引号是重灾区**：`"` 和 `"` `"` 看起来几乎一样，但程序只认英文的 `"`。
+
+---
+
+### 4. `ValueError` —— 类型对，值不行
+
+```
+ValueError: invalid literal for int() with base 10: '二十'
+```
+
+**什么意思**：`int()` 能接受字符串，但这段字符串没法当数字。
+
+**能转的**：`"20"` `"-8"` `" 30 "`（前后空格会自动忽略）
+**不能转的**：`"二十"` `"abc"` `"20岁"` `""`（空字符串）`"1.75"`（整数不接受小数点）
+
+**怎么修**：
+
+```python
+int("1.75")     # ❌ ValueError
+float("1.75")   # ✅ 1.75
+```
+
+---
+
+### 5. `IndexError` —— 位置不存在
+
+```
+IndexError: list index out of range
+```
+
+**什么意思**：你要的那个位置，列表里没有。
+
+```python
+parts = ["a", "b"]
+parts[5]        # ❌ 只有 2 个元素，下标最大是 1
+```
+
+**易错点**：Python 下标从 **0** 开始。3 个元素的列表，最大下标是 2。
+
+---
+
+### 6. `KeyError` —— 字典里没有这个键
+
+```
+KeyError: 'salary'
+```
+
+**什么意思**：你查的键不在字典里。
+
+```python
+job = {"title": "Python 开发"}
+job["salary"]                 # ❌ KeyError
+job.get("salary", "面议")      # ✅ 查不到就给默认值
+```
+
+---
+
+### 7. `AttributeError` —— 这个东西没有这个方法
+
+```
+AttributeError: 'str' object has no attribute 'uper'
+```
+
+**什么意思**：你在字符串上调用了一个不存在的方法（多半是拼错了）。
+
+```python
+"hello".uper()      # ❌ 拼错，应该是 upper
+"hello".upper()     # ✅
+```
+
+**排查**：看报错里 `has no attribute 'xxx'` 的那个 `xxx`，是不是拼错了。
+
+---
+
+### 8. `ZeroDivisionError` —— 除以零
+
+```
+ZeroDivisionError: division by zero
+```
+
+**什么意思**：分母是 0。数学上不允许，程序里也会崩。
+
+**什么时候会撞上**：算平均值时列表是空的、算比率时分母算出来是 0。
+
+---
+
+### 9. `IndentationError` —— 缩进不对
+
+```
+IndentationError: expected an indented block after 'if' statement on line 3
+```
+
+**什么意思**：Python 靠缩进划分代码块，`if` 后面必须有缩进的内容。
+
+```python
+if age >= 18:
+print("成年")      # ❌ 没缩进
+
+if age >= 18:
+    print("成年")  # ✅ 四个空格
+```
+
+**规则**：统一用 **4 个空格**，不要混用 Tab 和空格。
+
+---
+
+### 10. `UnboundLocalError` —— 局部变量还没值就读它
+
+```
+UnboundLocalError: cannot access local variable 'count' where it is not associated with a value
+```
+
+**什么意思**：函数里给某个名字赋过值，Python 就把它判定为**局部变量**；但你在赋值之前就用了它。
+
+```python
+count = 0
+
+def show():
+    print(count)      # ❌ 报错
+    count = 1         # ← 因为这一行的存在
+```
+
+**关键**：Python **在函数开始执行前**就扫完整个函数体。
+只要出现 `count = ...`，这个函数里的 `count` 就全归局部，跟外面那个再无关系。
+
+**怎么修**：
+
+```python
+# ① 只读不写 → 删掉赋值，就能读到外面的
+def show():
+    print(count)
+
+# ② 要改外面的 → 参数进、return 出（推荐）
+def inc(n):
+    return n + 1
+
+count = inc(count)
+
+# ③ 别用 global（能跑，但函数被绑死在某个名字上）
+```
+
+**排查**：看函数体里**有没有**给这个名字赋值——哪怕在报错行的后面。
+
+**还有一种更隐蔽的来源**：循环一次都没跑。
+
+```python
+def avg_salary_of(v):
+    total = 0
+    for job in v:
+        total = total + parse_salary(job["薪资"])
+        avg = total / len(v)     # ← 写在循环里
+    return avg                   # ❌ 传 [] 时，循环 0 次，avg 从没赋值
+```
+
+`avg_salary_of([])` 报的也是这个错。**它不是作用域问题，是“那一行根本没轮到”。**
+
+排查时多问一句：**这一行真的会执行吗？** 空列表、空字符串、空字典，都能让循环一次都不跑。
+
+---
+
+### 11. `FileNotFoundError` —— 文件不存在
+
+```python
+with open("不存在.txt", "r", encoding="utf-8") as f:
+    text = f.read()
+```
+
+```
+FileNotFoundError: [Errno 2] No such file or directory: '不存在.txt'
+```
+
+要么路径写错了，要么文件真没有。
+
+**三种处理方式**：
+
+```python
+# ① 让它报错（文件必须存在时，这是对的）
+with open(filename, "r", encoding="utf-8") as f:
+    ...
+
+# ② 先判断再读
+import os
+if os.path.exists(filename):
+    with open(filename, "r", encoding="utf-8") as f:
+        ...
+
+# ③ 抓住它（推荐）
+try:
+    with open(filename, "r", encoding="utf-8") as f:
+        return f.read()
+except FileNotFoundError:
+    return []
+```
+
+**自检**：读文件前问一句「这个文件一定存在吗」。不确定就用 ③。
+
+---
+
+## 3. 容器速查
+
+> ⚠️ 先记住一条最通用的：**`[ ]` 里放的是「位置」，不是「名字」。**
+> 只有**字典**能放名字，列表和字符串只能放数字。
+> 报错长相几乎一样，换的只是容器名：
+> - `list indices must be integers or slices, not str`
+> - `string indices must be integers, not 'str'`
+
+
+> 你踩过的坑，一半在这张表里。
+
+### 四种容器，长得像但脾气不同
+
+| | 怎么写 | 能不能改 | 怎么取 | 有序吗 | 允许重复 | 空的时候写 |
+|---|---|---|---|---|---|---|
+| **list 列表** | `[1, 2, 3]` | 能改 | `a[0]`、`a[-1]`、`a[1:3]` | 有序 | 允许 | `[]` |
+| **tuple 元组** | `(1, 2, 3)` | **不能改** | `t[0]`、拆包 `x, y = t` | 有序 | 允许 | `()` |
+| **dict 字典** | `{"a": 1}` | 能改 | `d["a"]`、`d.get("a")` | 按插入顺序 | 键不能重复 | `{}` |
+| **set 集合** | `{1, 2, 3}` | 能改 | **不能按位置取**，只能 `x in s` | **无序** | 不允许 | `set()` ← 不是 `{}` |
+
+**最后一行是坑**：`{}` 是空**字典**，空**集合**必须写 `set()`。
+
+### 取元素：先问「外面的括号是什么」
+
+```python
+a = ["a", "b"]
+a[1]          # "b"        列表：数字 = 位置
+a["b"]        # TypeError   列表不能按名字取 → list indices must be integers
+
+d = {"a": 1}
+d["a"]        # 1          字典：字符串 = 键名
+d[0]          # KeyError    字典里没有 0 这个键
+```
+
+**看到 `xxx[...]` 先问两句**：`xxx` 是列表还是字典？我要的是容器还是容器里的东西？
+
+### 常用操作：记住「改自己」还是「返回新值」
+
+| 我想 | 写法 | 改原对象？ | 返回什么 |
+|---|---|---|---|
+| 末尾加一个 | `a.append(x)` | 改 | **None** |
+| 指定位置插 | `a.insert(0, x)` | 改 | **None** |
+| 按值删 | `a.remove(x)` | 改（找不到 → `ValueError`） | **None** |
+| 按位置删 | `a.pop()` | 改 | 被删掉的那个值 |
+| 排序 | `a.sort()` | 改 | **None** |
+| 排序但不改原表 | `sorted(a)` | 不改 | 新列表 |
+| 反转 | `a.reverse()` | 改 | **None** |
+| 长度 | `len(a)` | 不改 | 数字 |
+| 查字典（安全） | `d.get(k, 默认)` | 不改 | 值或默认 |
+| 删字典键 | `del d[k]` / `d.pop(k)` | 改 | `pop` 返回值 |
+
+**一句话记住**：`append` / `insert` / `remove` / `sort` / `reverse` —— **改自己，返回 `None`**。
+
+所以永远不要写 `x = a.sort()`（x 会是 None），要写：
+
+```python
+a.sort()
+print(a)        # 改完了再看
+print(sorted(a))  # 或者用 sorted，原表不动
+```
+
+---
+
+## 4. 不报错的错（最难发现）
+
+> 报错会告诉你行号，**逻辑错什么都不说**——它安安静静跑完，交给你一个错答案。
+> 这十天踩的坑，一半在这三类里。
+
+### ① 初始值凭空写
+
+```python
+n = 0                    # ← 凭空想的 0
+for x in nums:
+    if x > n:
+        n = x
+```
+
+- `[3, 8, 2]` → 8（对）
+- `[-5, -3, -8]` → **0（错）**
+
+**0 比所有负数都大**，循环里一次都没更新过。
+
+**改**：`n = nums[0]` —— 从数据里取第一个当起点。
+
+**一句话**：**初始值要从数据里来。** 凭空想的那个，迟早撞上压制它的数据。
+
+### ② 以为变量是 A，实际是 B
+
+```python
+words = "我 爱 Python".split(" ")
+words[0]        # '我'，不是 ['我']
+```
+
+不报错，但你以为它是一小段列表，实际只是一个元素。
+
+**自检**：用它之前先 `print` 一眼。**屏幕上看到的，才是真的。**
+
+### ③ 循环已经给了你元素，你又去取
+
+```python
+for job in job_list:
+    print(job_list[0]["标题"])      # ❌ 每轮都打印第一个
+```
+
+`job` 本身就是当前元素。
+
+**改**：`print(job["标题"])`
+
+**要下标时才用 `enumerate`**：`for i, job in enumerate(job_list):`
+
+### ④ 交错了东西
+
+```python
+for job in job_list:
+    if job["城市"] == city:
+        first = job["城市"]      # ❌ 题目要的是标题
+```
+
+问「北京的第一个岗位**标题**」，它返回 `"北京"`。不报错，但交的东西不对。
+
+**改**：`return job["标题"]`
+
+**自检**：动手前把「要交什么」写进注释 —— `# 出口 3：交回一个元素（标题）`
+
+### ⑤ 「找第一个」写成了「找最后一个」
+
+```python
+first = "没有"
+for job in job_list:
+    if job["城市"] == city:
+        first = job["标题"]      # ❌ 有两个匹配时，后一个覆盖前一个
+return first
+```
+
+数据里有两个北京，它返回**第二个**的标题。
+
+**改**：找到就 `return`，循环立刻结束：
+
+```python
+for job in job_list:
+    if job["城市"] == city:
+        return job["标题"]
+return "没有"                     # ← 缩进在 for 外面
+```
+
+**一句话**：**「第一个」靠提前 return，「最后一个」才靠变量覆盖。**
+
+### ⑥ 参数收了用不上的东西
+
+```python
+def titles_in(job_list, city):
+    return d.get(city, [])      # ❌ job_list 一次都没用
+```
+
+`titles_in([], "北京")` 照样返回北京的数据 —— **传什么进去都一样**，因为它用的是外面的全局 `d`。
+
+这种函数看起来有参数，其实是「假装通用」。
+
+**自检（10 秒）**：写完函数，数一遍每个参数在函数体里出现了几次。
+
+| 次数 | 说明 |
+|---|---|
+| 0 次 | 参数是多余的，或者你该用它却没用（正在偷全局） |
+| 1 次以上 | 正常 |
+
+**一句话**：**参数不是装饰。收进来不用，就是在骗读代码的人。**
+
+### ⑦ 该做一次的事，套进了循环
+
+```python
+for k in table:
+    lines.append(f"{k} | {len(table)}个岗位")    # ❌ 报告头打印了 N 遍
+```
+
+想写一行「北京 | 2个岗位」，结果每个岗位都打一遍，还把整个字典塞了进去。
+
+**改**：这一行和循环无关，写在循环外面：
+
+```python
+lines.append(f"{city}｜{len(table)} 个岗位")
+```
+
+**自检**：`append` 之前问「这句话要出现几次」——一次就在外面写。
+
+---
+
+### ⑧ 读回来的每行末尾藏着 `\n`
+
+```python
+for line in f:
+    if line == "第四行":      # ❌ 永远不成立
+        print("找到了")
+```
+
+`line` 实际是 `"第四行\n"`，比 `"第四行"` 多一个字符。
+字符串是**逐字符**比的，多一个 `\n` 就不相等。
+
+不报错、不崩溃，只是那个 `if` 永远不进去。
+
+**改**：`if line.strip() == "第四行":`
+
+**自检**：读文件拿到的每一行，先 `print(repr(line))` 看一眼末尾有没有 `\n`。
+
+---
+
+### ⑨ 该每轮重置的容器，放在了循环外
+
+```python
+line = []                    # ❌ 循环外：所有数据堆进同一个列表
+for job in jobs:
+    line.append(job["标题"])
+    line.append(job["城市"])
+w.writerow(line)             # 只写了一次，两个岗位挤成一行
+```
+
+**改**：`line = []` 和 `w.writerow(line)` 都放进循环。
+
+**一句话**：**要跨轮累积的（总数、计数器）放循环外；每轮用完就丢的（临时列表）放循环里。**
+
+**自检**：写下 `xxx = []` 时问一句「这个列表装一个元素的，还是全部的」。
+
+---
+
+### ⑩ 改自己的方法，返回值是 `None`，却被拿去用
+
+```python
+print(scores.sort())          # None              ← D5
+lines = jobs.append(job)      # None              ← D16，还把 None 存进了文件
+```
+
+**现象**：不报错。但结果莫名是 `None`，或者文件被写成一行 `null`（数据全丢）。
+
+**原因**：`append` / `sort` / `remove` 是「就地改」——改完就结束了，不返回任何东西。
+
+**解法**：改自己的方法**单独一行**，不要塞进 `print()` 或 `=`。
+
+**自检**：写下 `= 某个方法()` 时问一句「它返回什么？」
+`append` / `sort` / `remove` / `extend` / `insert` 一律返回 `None`。
+
+---
+
+### 写完一段就问五句
+
+| 问 | 查什么 |
+|---|---|
+| **边界**会怎样？ | 空列表、0、负数、只有一个元素 |
+| 这个变量**装的是什么**？ | `print` 一下，别靠记忆 |
+| `for` 给的**是元素还是下标**？ | 有没有用 `enumerate` |
+| 我要交的**是哪个字段**？ | 标题？城市？还是整个字典？ |
+| 要的是**第一个**还是**最后一个**？ | 第一个要提前 `return` |
+
+**这五问不到 30 秒，能挡住上面 90% 的错。**
+
+---
+
+## 5. 默认就该这么写
+
+有些参数不是「可选」，是「不写就会踩坑」。下面这张表**不用背，写的时候回来抄**。
+
+### 开文件
+
+```python
+with open("x.txt", "r", encoding="utf-8") as f:                  # 读文本
+with open("x.txt", "w", encoding="utf-8") as f:                  # 写（先清空）
+with open("x.txt", "a", encoding="utf-8") as f:                  # 追加
+with open("x.csv", "w", encoding="utf-8", newline="") as f:      # 写 CSV
+```
+
+| 参数 | 为什么必写 |
+|---|---|
+| `encoding="utf-8"` | Windows 默认 GBK，不写会乱码或 `UnicodeDecodeError` |
+| `newline=""` | 写 CSV 不加，每行之间多一个空行（`\r\r\n`） |
+| `"w"` | 是**清空重建**，不是覆盖。执行到 `open` 那一刻文件已经空了 |
+
+### 读文件
+
+```python
+for line in f:          # 一行一行（推荐：天然不会多出空串）
+    ...
+text = f.read()         # 整个读成一串
+```
+
+**判断某行内容之前，先 `line.strip()`** —— 每行末尾藏着 `\n`。
+
+### 写 / 读 JSON
+
+```python
+json.dump(data, f, ensure_ascii=False, indent=2)     # 数据 → 文件
+data = json.load(f)                                  # 文件 → 数据
+text = json.dumps(data, ensure_ascii=False)          # 数据 → 字符串
+data = json.loads(text)                              # 字符串 → 数据
+```
+
+- `ensure_ascii=False` 不写，中文变 `\u6807\u9898`（数据仍正确，人看不懂）
+- **s = string**：带 s 的操作字符串，不带 s 的操作文件
+
+### 遍历
+
+```python
+for x in items:                    # 元素
+for i, x in enumerate(items):      # 下标 + 元素
+for k, v in d.items():             # 键 + 值
+for k in d:                        # 只有键（不是值！）
+```
+
+---
+
+## 怎么用这本手册
+
+1. **报错时** → 先看「0 急救区」，对不上再看「1 速查表」，还不行才翻「2 详解」。**别从头读。**
+2. **当天结束** → 去 `journal.md` 最上面加一条（四行，5 分钟）。
+3. **每周日** → 打开 `journal.md`，先看两个 TOP 5，再勾这周的复查框。
+4. **查某个容器怎么用** → 「3 容器速查」。
