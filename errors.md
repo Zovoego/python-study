@@ -88,6 +88,8 @@ TypeError: unsupported operand type(s) for +: 'int' and 'str'
 
 意思一样，只是发生在数字那边而不是字符串那边。
 
+
+
 ---
 
 ### 3. `SyntaxError` —— 语法写错
@@ -608,6 +610,115 @@ for i, x in enumerate(items):      # 下标 + 元素
 for k, v in d.items():             # 键 + 值
 for k in d:                        # 只有键（不是值！）
 ```
+
+---
+
+## 6. 对象和 JSON 怎么互相转
+
+**一句话**：JSON 只认字典，你只认对象，中间必须翻译一遍。
+
+### 存：对象 → JSON
+
+```python
+# 两种写法，从省事到讲究
+json.dump([j.__dict__ for j in jobs], f)
+json.dump([{"标题": j.title, "城市": j.city} for j in jobs], f)
+```
+
+| 写法 | 键名 | 代价 |
+|---|---|---|
+| `j.__dict__` | 变成 `title` / `city`（英文） | 读回来的代码要跟着改 |
+| 手写 `{"标题": j.title}` | 保持中文 | 多写几行 |
+
+**从「字典」改成「对象」时，选第二种。** 否则存进 JSON 的键名变了，以前存的数据就读不回来了。
+
+### 读：JSON → 对象
+
+```python
+raw = json.load(f)          # 得到 [{"标题": ...}, {...}]
+jobs = []
+for d in raw:
+    jobs.append(Job(d["标题"], d["城市"], d["薪资"], d["经验"]))
+```
+
+**不能写 `Job(**d)`**：中文键 `标题` 和参数名 `title` 对不上，会报 `TypeError: Job.__init__() got an unexpected keyword argument '标题'`。
+
+`**d` 只有在「字典的键 = 参数名」时才拆得开。
+
+### `*` 和 `**` 是什么
+
+| 写法 | 作用 | 例子 |
+|---|---|---|
+| `*列表` | 拆成**位置参数** | `print(*[1, 2])` → `print(1, 2)` |
+| `**字典` | 拆成**关键字参数** | `Job(**{"title": "x"})` → `Job(title="x")` |
+
+---
+
+## 7. 环境和工具（venv / git / PowerShell）
+
+**代码没错，是环境在拦你。** 这一类报错的特征：**问题不在 .py 文件里**。
+
+### `error: the following arguments are required: ENV_DIR`
+
+**场景**：`python -m venv` 少写了文件夹名。
+
+**`ENV_DIR` = environment directory = 环境目录。**
+
+```powershell
+python -m venv venv        # OK 补上名字
+```
+
+**顺带学一招**：命令不加参数直接跑，它会打印 `usage`（完整格式），**比搜索引擎准**。
+
+### `无法加载文件 ...Activate.ps1，因为在此系统上禁止运行脚本`
+
+**场景**：`.\venv\Scripts\activate` 时。
+
+**原因**：PowerShell 默认**禁止运行任何 `.ps1` 脚本**（防恶意脚本）。
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+```
+
+**为什么用 `-Scope Process`**：只影响当前窗口，关了就恢复。**「这一次放行」比「永远放行」安全。**
+**不要用 `-Scope LocalMachine`**：要管理员权限，而且以后任何脚本都放行。
+
+### 用 `|` 或 `Out-File` 写文件，结果变乱码
+
+**场景**：`pip freeze | Out-File -Encoding utf8 requirements.txt` 之后打开是乱码。
+
+**原因**：PowerShell 5.1 的编码行为很乱，UTF-16 和 UTF-8 会交错。
+
+**怎么修**：用 `>` 重定向，别用 `Out-File`。
+
+```powershell
+pip freeze > requirements.txt
+```
+
+**验证**：`Get-Content requirements.txt`
+
+### `warning: LF will be replaced by CRLF`
+
+**不是错误，是提醒。** Windows 用 CRLF 换行，Linux 用 LF，git 会自动转换。
+
+**完全不影响，可以忽略。**
+
+### 中文文件名显示成 `\345\214\227`
+
+**场景**：`git status` 里看到 `"report_\345\214\227\344\272\254.txt"`。
+
+**文件没坏，是 git 的显示设置。**
+
+```powershell
+git config --global core.quotepath false
+```
+
+### `git : 无法将"git"项识别为 cmdlet、函数...`
+
+**原因**：git 装了，但**没进 `PATH`**（系统的命令搜索路径）。
+
+**怎么修**：重装 git 时勾选「Add to PATH」；或者重启终端。
+**诊断**：`git --version` 报这个、`where git` 也找不到 → 就是 `PATH` 问题。
 
 ---
 
