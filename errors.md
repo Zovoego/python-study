@@ -722,6 +722,60 @@ git config --global core.quotepath false
 
 ---
 
+### `fatal: unable to access ... Connection timed out`
+
+**现象**：`git push` 卡 5 分钟，最后报 `Connection timed out after 300043 milliseconds`。
+
+**先分清两种，修法完全不同**：
+
+| 错误 | 含义 |
+|---|---|
+| `Authentication failed` | 连上了，身份不对 |
+| **`Connection timed out`** | **根本没连上**（网络层） |
+
+**三秒诊断**：
+
+```powershell
+ping github.com
+```
+
+**看中括号里的 IP**：
+
+- `[140.82.x.x]` → 解析正常，问题在别处
+- **`[127.0.0.1]` → hosts 被改了**（加速工具干的）
+
+**如果解析到 `127.0.0.1`：**
+
+说明有工具（Watt Toolkit / FastGithub 之类）改了 hosts，把域名指到本地代理。
+**代理开着才通，关着就超时。**
+
+两种修法：
+1. 打开那个工具的加速（Watt Toolkit → 网络加速 → 开启）
+2. 或恢复 hosts（工具里有「恢复」按钮）
+
+**为什么 ping 通却是超时**：`127.0.0.1` 永远能 ping 通（那是本机），
+但它上面没有服务监听 443。**ping 通 ≠ 服务通。**
+
+### `Everything up-to-date` —— 这不是失败
+
+**现象**：`git push` 输出这行，看起来像"什么都没做"。
+
+**真相**：本地和远程已经一致，**没有新提交需要推**。
+
+**什么时候会看到**：
+- 刚才已经推成功过一次，又推一次
+- 或者 push 在要认证时其实已经推完，重试就显示这个
+
+**判断成功与否看有没有 `fatal:` / `error:` 开头**，没有就是成了。
+
+### `Your branch is ahead of 'origin/main' by N commits`
+
+**不是错误，是提醒**：本地比远程多 N 个提交，**该 push 了**。
+
+**它出现的时刻**：`git commit` 之后、`git push` 之前。
+
+**配套的提示就在下一行**：`(use "git push" to publish your local commits)`。
+
 ## 怎么用这本手册
 
 1. **报错时** → 先看「0 急救区」，对不上再看「1 速查表」，还不行才翻「2 详解」。**别从头读。**
