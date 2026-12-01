@@ -74,15 +74,15 @@ def top_of(items):
 # ===============================================================
 
 # city_report(jobs, "北京") 大概长这样：
-# --------------------------------------------------
+# ==================================================
 # 北京｜2 个岗位
-# --------------------------------------------------
+# ==================================================
 # 1. Python 开发    15-25K    3-5年
 # 2. 爬虫工程师      18-28K    3-5年
 #
 # 平均薪资：16.5K
 # 最高薪资：爬虫工程师（18K）
-# --------------------------------------------------
+# ==================================================
 #
 # 城市没有岗位时，返回一句「北京：没有找到岗位」，不要崩。
 #
@@ -92,14 +92,14 @@ def city_report(job_list, city):
     if len(table) == 0:
         return f"{city}: 没有找到岗位"
     lines = []
-    lines.append("-" * 50)
+    lines.append("=" * 50)
     lines.append(f"{city} | {len(table)}个岗位")
-    lines.append("-" * 50)
+    lines.append("=" * 50)
     for i, job in enumerate(table, 1):
         lines.append(f"{i}. {job.title}   {job.salary}   {job.exp}")
     lines.append(f"平均薪资: {avg_of(table)}k")
     lines.append(f"最高薪资: {top_of(table).title}({parse_salary(top_of(table).salary)}k)")
-    lines.append("-" * 50)
+    lines.append("=" * 50)
     return "\n".join(lines)
 
 
