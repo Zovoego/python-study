@@ -547,6 +547,21 @@ lines = jobs.append(job)      # None              ← D16，还把 None 存进�
 
 ---
 
+### ⑪ 脚本能重复跑，数据就重复涨
+
+**现象**：跑两次导入脚本，表里数据翻倍；跑三次三倍。**而它不报错。**
+
+**原因**：`CREATE TABLE IF NOT EXISTS` 只防「表重复建」，**不防「数据重复插」**。
+
+```python
+CREATE TABLE IF NOT EXISTS jobs (...)   # 这句有保护
+cursor.executemany("INSERT ...")        # 这句没有
+```
+
+**自检**：**这个脚本跑第二遍会怎样？** 如果答案是「会多一份」，它就不幂等。
+
+**修法**：写之前先清（`DELETE FROM 表`），或用 `INSERT OR IGNORE` + 唯一约束。
+
 ### 写完一段就问五句
 
 | 问 | 查什么 |
@@ -775,6 +790,160 @@ ping github.com
 **它出现的时刻**：`git commit` 之后、`git push` 之前。
 
 **配套的提示就在下一行**：`(use "git push" to publish your local commits)`。
+
+### `fatal: unable to access ... Recv failure: Connection was reset`
+
+**和 `Connection timed out` 的区别：**
+
+| 错误 | 含义 | 严重程度 |
+|---|---|---|
+| `Connection timed out` | **根本没连上**（等 5 分钟） | 重 |
+| **`Connection was reset`** | **连上了，传到一半被掐断** | 轻 |
+
+**`Recv failure` = 接收失败**，说明握手成功了，数据也在传，只是中途连接被重置。
+
+**处理：直接重试。** 这类错误多是网络抖动，重试 2-3 次通常就过。
+`git push` 是幂等的，推失败不会损坏仓库，断点重推会接着传。
+
+**如果连续 5 次都失败**，才考虑换 SSH 或加 `http.postBuffer`。
+
+## 8. SQL 速查（SQLite）
+
+### 连接与执行
+
+```python
+import sqlite3
+
+conn = sqlite3.connect("jobs.db")     # 文件不存在会自动创建
+cursor = conn.cursor()
+cursor.execute("...")                  # 发一条 SQL
+conn.commit()                          # 写操作必须 commit，否则可能丢
+conn.close()
+```
+
+**读操作**（SELECT）不需要 `commit`；**写操作**（INSERT / DELETE / UPDATE）必须。
+
+### 建表
+
+```sql
+CREATE TABLE IF NOT EXISTS jobs (
+    id     INTEGER PRIMARY KEY,      -- 主键，自动递增
+    title  TEXT,
+    city   TEXT,
+    salary INTEGER
+)
+```
+
+类型就三种常用：`INTEGER`（整数）、`TEXT`（文字）、`REAL`（小数）。
+
+### 插入
+
+```sql
+INSERT INTO jobs (title, city, salary) VALUES (?, ?, ?)
+```
+
+**`?` 是占位符**，实际值在 `execute` 的第二个参数里按顺序填（`executemany` 传一个列表）。
+
+**为什么不用 f-string 拼**：值里有单引号会断；用户输入还可能注入恶意 SQL。
+
+### 删除
+
+```sql
+DELETE FROM jobs                    -- ⚠️ 删全部
+DELETE FROM jobs WHERE city = '北京'  -- 只删匹配的
+```
+
+**`DELETE` 不带 `WHERE` = 清空整张表。** 这是真实事故里最常见的一种数据丢失。
+
+### 查询：五个子句的固定顺序
+
+```sql
+SELECT 列
+FROM   表
+WHERE  条件
+ORDER BY 列 [ASC|DESC]
+LIMIT  N
+```
+
+**顺序不能乱**，写反了会报 `near "...": syntax error`。
+
+**记忆方式**：我要什么 → 从哪来 → 什么条件 → 怎么排 → 要几条。
+
+### WHERE 常用写法
+
+```sql
+WHERE city = '北京'                 -- 等于（字符串用单引号！）
+WHERE salary >= 15000               -- 大于等于
+WHERE salary > 25000                -- 大于
+WHERE city != '北京'                -- 不等于
+WHERE city IN ('北京', '上海')       -- 多选一
+WHERE salary BETWEEN 10000 AND 20000
+WHERE title LIKE '%开发%'           -- 模糊匹配
+WHERE city IS NULL                  -- 判空（不能用 = NULL）
+```
+
+### 排序与限量
+
+```sql
+ORDER BY salary DESC        -- 从大到小
+ORDER BY salary ASC         -- 从小到大（不写就是 ASC）
+ORDER BY salary DESC LIMIT 3   -- 前三名
+```
+
+### AND / OR 必须加括号
+
+```sql
+-- ❌ 错：AND 优先级高于 OR，实际变成 北京 OR (上海 AND 薪资)
+WHERE city = '北京' OR city = '上海' AND salary > 15000
+
+-- ✅ 对
+WHERE (city = '北京' OR city = '上海') AND salary > 15000
+```
+
+**这条不报错，只是悄悄算错。** 最容易埋雷的地方。
+
+### 结果是什么
+
+```python
+cursor.execute("SELECT * FROM jobs")
+rows = cursor.fetchall()      # 列表，每行是元组
+for r in rows:
+    print(r[0], r[1])         # 按位置取：id, title
+```
+
+**默认返回元组**（比字典轻）。想按名字取：
+
+```python
+conn.row_factory = sqlite3.Row
+# 之后 r["title"] 可用
+```
+
+### 0 条 ≠ 出错
+
+| 现象 | 含义 |
+|---|---|
+| `fetchall()` 返回 `[]` | **查询成功，没有匹配** |
+| 抛异常（如 `no such table`） | **SQL 本身错了** |
+
+### 幂等：脚本要能重复跑
+
+```python
+cursor.execute("DELETE FROM jobs")     # 先清空
+cursor.executemany("INSERT ...")       # 再插入
+```
+
+**跑 1 次和跑 100 次，结果一样。** 这叫幂等（idempotent）。
+
+**不幂等的后果**：跑两次数据翻倍，跑三次三倍，而且不报错。
+
+### 关键字大写
+
+```sql
+SELECT * FROM jobs WHERE city = '北京' ORDER BY salary DESC
+```
+
+**SQL 不区分大小写**，但惯例是**关键字大写、自己的名字小写**。
+一眼能看出哪是语法、哪是数据。
 
 ## 怎么用这本手册
 

@@ -4,7 +4,7 @@ import sqlite3
 conn = sqlite3.connect("jobs.db")
 cursor = conn.cursor()
 
-cursor.execute("SELECT * FROM jobs ORDER BY salary DESC LIMIT 3")
+cursor.execute("SELECT * FROM jobs ORDER BY salary limit 1")
 rows = cursor.fetchall()
 
 print("一共", len(rows), "条：")
