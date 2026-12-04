@@ -562,6 +562,22 @@ cursor.executemany("INSERT ...")        # 这句没有
 
 **修法**：写之前先清（`DELETE FROM 表`），或用 `INSERT OR IGNORE` + 唯一约束。
 
+### ⑫ ORDER BY 写的不是你想排的那一列
+
+**现象**：要"按最高薪资降序"，写成了 `ORDER BY city DESC`，输出的顺序看着"也挺像排过"。
+
+```sql
+SELECT city, MAX(salary) FROM jobs GROUP BY city ORDER BY city DESC
+-- 深圳 25000 / 杭州 14000 / 北京 18000 / 上海 12000
+--                ↑ 杭州排到北京前面了，因为"杭"的码点比"北"小
+```
+
+**原因**：`ORDER BY` 只管按你写的列排，**不管你心里想排哪个**。
+
+**自检**：写完 `ORDER BY`，读一遍——**这一列真的是我要排序的依据吗？**
+最好给聚合列起别名，`ORDER BY 别名`，一眼能对上。
+
+
 ### 写完一段就问五句
 
 | 问 | 查什么 |
@@ -855,19 +871,21 @@ DELETE FROM jobs WHERE city = '北京'  -- 只删匹配的
 
 **`DELETE` 不带 `WHERE` = 清空整张表。** 这是真实事故里最常见的一种数据丢失。
 
-### 查询：五个子句的固定顺序
+### 查询：七个子句的固定顺序
 
 ```sql
-SELECT 列
-FROM   表
-WHERE  条件
-ORDER BY 列 [ASC|DESC]
-LIMIT  N
+SELECT   列 / 聚合函数
+FROM     表
+WHERE    行条件          -- 筛行（分组前）
+GROUP BY 分组列
+HAVING   组条件          -- 筛组（分组后）
+ORDER BY 排序列 [ASC|DESC]
+LIMIT    N
 ```
 
 **顺序不能乱**，写反了会报 `near "...": syntax error`。
 
-**记忆方式**：我要什么 → 从哪来 → 什么条件 → 怎么排 → 要几条。
+**记忆方式**：要什么 → 从哪来 → 先筛哪些行 → 怎么分组 → 组里留哪些 → 怎么排 → 要几条。
 
 ### WHERE 常用写法
 
@@ -889,6 +907,101 @@ ORDER BY salary DESC        -- 从大到小
 ORDER BY salary ASC         -- 从小到大（不写就是 ASC）
 ORDER BY salary DESC LIMIT 3   -- 前三名
 ```
+
+### 分组统计：GROUP BY
+
+```sql
+SELECT city, COUNT(*) FROM jobs GROUP BY city
+```
+
+**读法**：按 city 把行分成几堆，每堆数一下。
+
+**`COUNT(*)` 数的是"当前这一堆"，不是整张表。**
+
+**注意**：`GROUP BY` 不保证输出顺序，要顺序必须写 `ORDER BY`。
+
+### 按"组"筛：HAVING
+
+```sql
+SELECT city, COUNT(*) FROM jobs
+GROUP BY city
+HAVING COUNT(*) >= 2          -- 只留岗位数 >= 2 的城市
+```
+
+**`HAVING` 和 `WHERE` 的区别：**
+
+| | 筛什么 | 什么时候 | 能用聚合函数吗 |
+|---|---|---|---|
+| `WHERE` | **行** | 分组**之前** | ❌ 不行（组还没出来） |
+| `HAVING` | **组** | 分组**之后** | ✅ 可以 |
+
+```sql
+-- ❌ 报错：misuse of aggregate function COUNT()
+SELECT city, COUNT(*) FROM jobs WHERE COUNT(*) >= 2 GROUP BY city
+```
+
+**一个例子看清差别**（数据：北京 15000/18000，上海 12000/10000，深圳 25000，杭州 14000）：
+
+```sql
+SELECT city, COUNT(*) FROM jobs WHERE salary >= 15000 GROUP BY city
+-- → 北京 2、深圳 1        （上海两条都不够，整组没了）
+
+SELECT city, COUNT(*) FROM jobs GROUP BY city HAVING COUNT(*) >= 2
+-- → 上海 2、北京 2        （深圳只 1 条，整组被筛掉）
+```
+
+**`WHERE` 筛掉的是行，整组的行都没了，组也就没了；`HAVING` 筛掉的是组，留下的组内部完整。**
+
+### 五个聚合函数
+
+```sql
+SELECT COUNT(*), SUM(salary), AVG(salary), MAX(salary), MIN(salary) FROM jobs
+```
+
+| 函数 | 算什么 |
+|---|---|
+| `COUNT(*)` | 有几行 |
+| `SUM(列)` | 求和 |
+| `AVG(列)` | 平均（返回小数） |
+| `MAX(列)` / `MIN(列)` | 最大 / 最小 |
+
+**它们既能单独用，也能配合 `GROUP BY` 对每组算。**
+
+### AS 别名：给算出来的列起名
+
+```sql
+SELECT city, MAX(salary) AS 最高薪资
+FROM jobs
+GROUP BY city
+ORDER BY 最高薪资 DESC      -- ← 直接引用别名，不用把 MAX(salary) 再抄一遍
+```
+
+**`COUNT(*)` 这类列本来没有名字，`AS` 给它起一个。** 排序和读结果都方便。
+
+### ORDER BY 排序键别写错
+
+```sql
+-- ❌ 想按"最高薪资"排，却写了"城市名"
+SELECT city, MAX(salary) FROM jobs GROUP BY city ORDER BY city DESC
+
+-- ✅
+SELECT city, MAX(salary) AS 最高 FROM jobs GROUP BY city ORDER BY 最高 DESC
+```
+
+**不报错，只是排错东西。** 中文按码点排，所以会看到"杭州排在北京市前面"这种结果。
+
+**`ORDER BY` 后面可以放：普通列名、聚合函数、别名、第几列（`ORDER BY 2`）。**
+
+### 中文排序按码点，不按拼音
+
+```sql
+ORDER BY city ASC
+-- → 上海(19978) < 北京(21271) < 杭州(26477) < 深圳(28145)
+```
+
+**"上海"排在"北京"前面，因为"上"的 Unicode 码点比"北"小。**
+
+**要按拼音排，SQLite 默认做不到**——要么装 ICU 扩展，要么把数据取回 Python 里排。
 
 ### AND / OR 必须加括号
 
