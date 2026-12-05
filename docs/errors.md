@@ -823,6 +823,54 @@ ping github.com
 
 **如果连续 5 次都失败**，才考虑换 SSH 或加 `http.postBuffer`。
 
+### `Get-Content` 读 UTF-8 文件，中文全变乱码
+
+```
+# Python 浠?鍒?SQL 鍒嗙粍缁熻
+```
+
+**不是文件坏了，是 PowerShell 默认按 GBK 读。**
+
+```powershell
+Get-Content 文件.md -Encoding utf8     # 指定编码
+```
+
+**怎么确认文件本身是好的**：用 VS Code 打开，显示正常 → 文件是 UTF-8，问题在读取方。
+
+**和「用 `|` 或 `Out-File` 写文件变乱码」是同一个坑的两面**：一个写错，一个读错。
+
+---
+
+### `insertions(+)/deletions(-)` 不是文件行数
+
+```
+1 file changed, 16 insertions(+), 99 deletions(-)
+```
+
+**这是 diff 统计，不是「文件只有 16 行」。**
+
+git 逐行比对旧版和新版，**相同的行算保留**，只把真正变化的行算增删。
+
+所以「删 99 加 16」= 新旧版有很多相似行（表格、代码块），不是文件被砍短了。
+
+**看现状用 `Get-Content`，别拿 `git commit` 的输出推行数。**
+
+---
+
+### `git mv` 一个文件失败，后面的都不执行
+
+```powershell
+git mv d12.py d13.py d15.py d16.py src/basics/    # d15.py 不存在
+# fatal: bad source ... 
+# → d16.py 也没被移动
+```
+
+**一条 `git mv` 里列了多个文件，只要有一个不存在，整条命令中断，后面的都不执行。**
+
+**解法**：先用 `Move-Item` 补齐，再 `git add -A`（git 会把移动识别为 rename，历史保留）。
+
+---
+
 ## 8. SQL 速查（SQLite）
 
 ### 连接与执行
@@ -887,7 +935,40 @@ LIMIT    N
 
 **记忆方式**：要什么 → 从哪来 → 先筛哪些行 → 怎么分组 → 组里留哪些 → 怎么排 → 要几条。
 
-### WHERE 常用写法
+### 执行顺序 ≠ 书写顺序（很多"奇怪报错"的根源）
+
+**SQL 按这个顺序执行，和你写的顺序不一样：**
+
+| 步 | 子句 | 作用 |
+|---|---|---|
+| 1 | `FROM` | 选表 |
+| 2 | `WHERE` | 筛行（聚合还没算） |
+| 3 | `GROUP BY` | 分组（聚合还没算） |
+| 4 | **算聚合** | `COUNT` / `SUM` / `AVG` … |
+| 5 | `HAVING` | 筛组（聚合算完了） |
+| 6 | `SELECT` | 挑列、**起别名** |
+| 7 | `ORDER BY` | 排序 |
+| 8 | `LIMIT` | 限量 |
+
+**一句话记住：后面的步骤能用前面的东西，前面的不能用后面的。**
+
+于是这几个"不能用"都好解释了：
+
+| 写法 | 结果 | 原因 |
+|---|---|---|
+| `WHERE COUNT(*) > 2` | ❌ `misuse of aggregate function COUNT()` | `WHERE` 第 2 步，聚合第 4 步 |
+| `GROUP BY AVG(salary)` | ❌ `aggregate functions are not allowed in the GROUP BY clause` | `GROUP BY` 第 3 步，聚合第 4 步 |
+| `GROUP BY 平均薪资`（**别名**） | ❌ 同上（SQLite 把别名展开成 `AVG(salary)`） | 别名第 6 步才有 |
+| `ORDER BY 平均薪资 DESC` | ✅ | 第 7 步，别名已存在 |
+| `HAVING COUNT(*) >= 2` | ✅ | 第 5 步，聚合已算完 |
+
+**`GROUP BY` 只能写「原始列」或「原始列的表达式」，不能写聚合、也不能写别名。**
+
+**注意**：MySQL 对 `GROUP BY` 用别名的宽容度和 SQLite 不一样，**换个库可能报别的错**——所以要在目标库上亲自跑一次。
+
+---
+
+E_ANCHOR
 
 ```sql
 WHERE city = '北京'                 -- 等于（字符串用单引号！）
@@ -906,6 +987,14 @@ WHERE city IS NULL                  -- 判空（不能用 = NULL）
 ORDER BY salary DESC        -- 从大到小
 ORDER BY salary ASC         -- 从小到大（不写就是 ASC）
 ORDER BY salary DESC LIMIT 3   -- 前三名
+```
+
+**`ORDER BY` 后面必须跟"排哪一列"，`DESC` 只是方向，不能单独出现：**
+
+```sql
+ORDER BY salary DESC      -- ✅ 按 salary 降序
+ORDER BY DESC             -- ❌ 缺列，syntax error
+ORDER BY 平均薪资 DESC      -- ✅ 别名也能用（它在第 7 步执行）
 ```
 
 ### 分组统计：GROUP BY
