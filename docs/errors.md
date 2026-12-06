@@ -633,6 +633,32 @@ data = json.loads(text)                              # 字符串 → 数据
 - `ensure_ascii=False` 不写，中文变 `\u6807\u9898`（数据仍正确，人看不懂）
 - **s = string**：带 s 的操作字符串，不带 s 的操作文件
 
+**JSON 不能用 `for line in f` 逐行读** —— JSON 是"一整个结构"（可能嵌套、可能只有一行），不是"一行一条"。
+
+| 文件类型 | 读法 |
+|---|---|
+| 文本 / CSV（一行一条） | `for line in f` |
+| **JSON（一个整体）** | **`json.load(f)`** |
+
+### 往容器里塞东西之前，先保证容器存在
+
+```python
+# ❌ KeyError: '北京' —— rows[n] 还不存在
+rows[n].append(row["标题"])
+
+# ✅ 先建，再塞
+if n not in rows:
+    rows[n] = []
+rows[n].append(row["标题"])
+```
+
+**和计数是同一副骨架，但只有计数能借 `get` 的默认值：**
+
+```python
+rows[n] = rows.get(n, 0) + 1      # 计数：get 自带兜底
+if n not in rows: rows[n] = []    # 收集：没有兜底，必须手动建
+```
+
 ### 遍历
 
 ```python
@@ -965,6 +991,10 @@ LIMIT    N
 **`GROUP BY` 只能写「原始列」或「原始列的表达式」，不能写聚合、也不能写别名。**
 
 **注意**：MySQL 对 `GROUP BY` 用别名的宽容度和 SQLite 不一样，**换个库可能报别的错**——所以要在目标库上亲自跑一次。
+
+**最容易记错的一个**：`AVG(salary)` **写在 `SELECT` 那一行，却第 4 步就执行完了**。第 6 步的 `SELECT` 只是"从算好的结果里挑出来"。
+
+**别用"它在哪一行"判断执行顺序。**
 
 ---
 
