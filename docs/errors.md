@@ -1150,6 +1150,69 @@ conn.row_factory = sqlite3.Row
 # 之后 r["title"] 可用
 ```
 
+### JOIN：把两张表拼起来
+
+```sql
+SELECT jobs.title, cities.name, jobs.salary
+FROM jobs
+JOIN cities ON jobs.city_id = cities.id
+WHERE cities.name = '北京'
+```
+
+**四行读法**：
+
+| 行 | 作用 |
+|---|---|
+| `FROM jobs` | 主表 |
+| `JOIN cities` | 要拼进来的表 |
+| `ON jobs.city_id = cities.id` | **用什么连**（把数字翻译成名字） |
+| `WHERE ...` | 拼完之后再筛 |
+
+### 三种 JOIN：结果可能差一行
+
+| 写法 | 结果 |
+|---|---|
+| `JOIN`（= `INNER JOIN`） | 只留**两边都有**的行 |
+| `LEFT JOIN` | **左边全留**，右边没配上的填 `NULL` |
+
+**例子**（5 个城市、6 条岗位，成都没有岗位）：
+
+```sql
+-- 6 行，成都消失
+SELECT cities.name, jobs.title FROM cities JOIN jobs ON cities.id = jobs.city_id
+
+-- 7 行，成都那行右边是 None
+SELECT cities.name, jobs.title FROM cities LEFT JOIN jobs ON cities.id = jobs.city_id
+```
+
+### 找「没有配上的」：IS NULL
+
+```sql
+SELECT cities.name
+FROM cities
+LEFT JOIN jobs ON cities.id = jobs.city_id
+WHERE jobs.id IS NULL          -- → ('成都',)
+```
+
+**`= NULL` 永远查不到**：
+
+```sql
+WHERE jobs.id = NULL           -- ❌ 永远不成立
+```
+
+因为 `NULL` 表示「不知道」，跟任何东西比（包括它自己）都不是 `True`。**判空只能用 `IS NULL` / `IS NOT NULL`。**
+
+### COUNT(*) vs COUNT(列)：差在 NULL
+
+LEFT JOIN 之后数「右边有几条」：
+
+| 写法 | 成都（没匹配） |
+|---|---|
+| `COUNT(*)` | **1**（数行，那行存在） |
+| `COUNT(jobs.id)` | **0**（数非 NULL 的值） |
+
+**规则：LEFT JOIN 之后计数，用 `COUNT(右边的列)`。**
+
 ### 0 条 ≠ 出错
 
 | 现象 | 含义 |
