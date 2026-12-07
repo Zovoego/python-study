@@ -1240,6 +1240,40 @@ SELECT * FROM jobs WHERE city = '北京' ORDER BY salary DESC
 **SQL 不区分大小写**，但惯例是**关键字大写、自己的名字小写**。
 一眼能看出哪是语法、哪是数据。
 
+## 9. JOIN 与 NULL（D24）
+
+### `= NULL` 永远查不到东西
+
+```sql
+-- ❌ 永远 0 行，不报错，也不提示
+WHERE jobs.id = NULL
+
+-- ✅
+WHERE jobs.id IS NULL
+```
+
+`NULL` 不是「空」，是「不知道」。任何和它比较的结果都是「不知道」，不是 `True`。
+**判断空只能用 `IS NULL` / `IS NOT NULL`。**
+
+### `COUNT(*)` 把 LEFT JOIN 的空行数成 1
+
+| 写法 | 成都（没岗位） |
+|---|---|
+| `COUNT(*)` | 1 ← 错 |
+| `COUNT(jobs.id)` | 0 ← 对 |
+
+`COUNT(*)` 数行；`COUNT(列)` 数「这列不是 NULL」的行。
+**LEFT JOIN 之后计数，永远数右边的列。**
+
+### INNER JOIN 会悄悄吞掉没匹配的行
+
+`JOIN`（默认 `INNER JOIN`）只留两边都有的行。
+想保留左表全部，写 `LEFT JOIN`；想找「没有」的，用 `LEFT JOIN + IS NULL`。
+
+**这个错最危险的地方：它不报错。** 6 条变 5 条、7 条变 6 条，只有你数过才知道。
+
+---
+
 ## 怎么用这本手册
 
 1. **报错时** → 先看「0 急救区」，对不上再看「1 速查表」，还不行才翻「2 详解」。**别从头读。**
