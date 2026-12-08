@@ -1274,6 +1274,79 @@ WHERE jobs.id IS NULL
 
 ---
 
+## 10. Pandas 清洗（D25）
+
+### 空格不是空值
+
+`df.isnull().sum()` 报「城市 0」，但 `unique()` 里藏着 `' '`（一个空格）。
+**`isnull` 只认 `NaN`，不认空字符串、更不认纯空格。**
+
+所以清洗第一步永远是：
+
+```python
+df["列"] = df["列"].str.strip()        # 去掉首尾空格
+df = df.replace("", pd.NA)            # 空串变 NaN，否则 dropna 删不掉
+```
+
+### 默认 `dropna()` 删太多
+
+`dropna()` 默认 `how="any"`：**只要有一列空，就删整行**。
+
+11 行脏数据里它删了 3 行（标题空、经验空、整行全空），
+**把「经验空但其他都正常」的有效数据也删了**。
+
+分步写，每一步明确「删什么」：
+
+```python
+df.dropna(how="all")              # 只删整行都空的
+df.dropna(subset=["标题"])        # 只删必需字段空的
+```
+
+**别让默认参数替你决定删什么。**
+
+### `to_csv` 的两个参数
+
+```python
+df.to_csv("data/x.csv", index=False, encoding="utf-8-sig")
+```
+
+- `index=False` —— 不写行号列（否则 Excel 里多一列 `Unnamed: 0`）
+- `encoding="utf-8-sig"` —— 带 BOM，Excel 打开不乱码（`utf-8` 会乱码）
+
+### 行数对 ≠ 数据对
+
+默认 `dropna()` 和分步清洗**都得到 8 行**，但默认版
+**丢了运维工程师、留了重复行**。
+
+`len()` / `shape` 只验证数量，验证不了内容。
+
+---
+
+## 11. SSL 证书（D25）
+
+### `SSL: CERTIFICATE_VERIFY_FAILED`
+
+```
+ssl.SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED]
+certificate verify failed: unable to get local issuer certificate
+```
+
+**不是代码错。**
+
+常见原因是**有代理 / 加速器 / VPN 在中间劫持了证书**（比如 Watt Toolkit）。
+
+- 浏览器信 **Windows 系统证书库**
+- Python 的 `requests` 信 **certifi 自带的证书库**
+
+两套不通用，所以会出现「浏览器能开、Python 报错」。
+
+**处理**：关掉加速器 / VPN，再跑一次。
+
+**先分清「代码问题」和「环境问题」**——这类报错一行代码都不用改。
+
+---
+
+
 ## 怎么用这本手册
 
 1. **报错时** → 先看「0 急救区」，对不上再看「1 速查表」，还不行才翻「2 详解」。**别从头读。**
