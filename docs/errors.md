@@ -1347,6 +1347,132 @@ certificate verify failed: unable to get local issuer certificate
 ---
 
 
+## 12. FastAPI 入门（D26）
+
+### 最小可跑
+
+```python
+# main.py
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/")
+def read_root():
+    return {"message": "招聘数据助手", "status": "ok"}
+```
+
+```bash
+uvicorn main:app --reload
+```
+
+打开 `http://127.0.0.1:8000` 看到 JSON，`http://127.0.0.1:8000/docs` 看到自动文档。
+
+### 三个容易懵的点
+
+**① `uvicorn main:app` 里的 `app` 是什么**
+
+`main` 是文件名（不带 .py），`app` 是文件里那个 `app = FastAPI()` 变量。格式：**文件名:变量名**。
+
+**② `--reload` 做了什么**
+
+监视文件变化 → 自动关旧进程、起新进程。改完代码**不用手动重启**，刷新浏览器就行。终端会打印 `StatReload detected changes in 'main.py'. Reloading...`。
+
+**③ `/docs` 是白送的**
+
+FastAPI 自动生成的 Swagger 文档页，能直接点 "Try it out" 发请求，还能看到 `content-type: application/json`。
+
+### 返回字典为什么自动变 JSON
+
+`return {...}` 时 FastAPI 自动做两件事：
+1. `json.dumps()` 序列化
+2. 加 `Content-Type: application/json` 头
+
+昨天学的 `r.json()` 能工作，靠的就是这个头。
+
+### URL 编码
+
+中文不能直接放 URL，要编码成 `%XX`：
+- `张` → UTF-8 `E5 BC A0` → `%E5%BC%A0`
+- `三` → `E4 B8 89` → `%E4%B8%89`
+
+浏览器地址栏显示 `张三`，实际发出去是 `%E5%BC%A0%E4%B8%89`。用 `requests` 时它会自动编码（`params={"city": "北京"}`）。
+
+### path 参数（提前知道）
+
+```python
+@app.get("/hello/{name}")
+def hello(name: str):
+    return {"hello": name}
+```
+
+`{name}` 是占位符，访问 `/hello/张三` 时 `name="张三"`。D27 细讲。
+
+---
+
+## 13. 202 快乐数的三个坑（D26）
+
+### 坑 1：用 `for` 写「次数未知」的循环
+
+**症状**：函数返回 `None`，或者只循环固定次数就结束。
+
+```python
+for d in str(n):          # "19" 只有 2 位 → 只转 2 圈
+    n = sum(int(d) ** 2 for d in str(n))
+```
+
+**原因**：`for` 的循环次数在**开始时**就定死了（迭代对象几个元素就几次）。快乐数要「一直算到 1 或重复」，**次数未知**。
+
+**修法**：用 `while`。
+
+```python
+while n != 1 and n not in seen:
+    seen.add(n)
+    n = digit_square_sum(n)
+```
+
+**判断口诀**：中文里「一直……直到……」→ `while`；「把 X 里的每个都……」→ `for`。
+
+---
+
+### 坑 2：同名函数互相覆盖
+
+**症状**：写了四个版本，测的都是同一个。
+
+```python
+def is_happy(n): ...     # 版本 A
+def is_happy(n): ...     # 版本 B ← 这个生效
+```
+
+**原因**：Python 里后定义的覆盖前面的，**不会报错**。
+
+**修法**：改名 `is_happy_list` / `is_happy_set` / `is_happy_math`。
+
+---
+
+### 坑 3：`return` 缩进多一级，跑进了循环
+
+**症状**：函数返回 `False`（其实是第一圈就返回了）或 `None`（压根没走到 return）。
+
+```python
+while n != 1 and n not in seen:
+    seen.add(n)
+    n = digit_square_sum(n)
+    return n == 1          # ← 在循环里
+```
+
+**修法**：`return` 与 `while` 对齐。
+
+```python
+while n != 1 and n not in seen:
+    ...
+return n == 1              # ← 循环外
+```
+
+**判断信号**：**函数返回 `None` = 没走到 `return`**，先查 `return` 是不是被包进了分支/循环。
+
+---
+
 ## 怎么用这本手册
 
 1. **报错时** → 先看「0 急救区」，对不上再看「1 速查表」，还不行才翻「2 详解」。**别从头读。**
