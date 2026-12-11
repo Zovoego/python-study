@@ -895,6 +895,17 @@ git mv d12.py d13.py d15.py d16.py src/basics/    # d15.py 不存在
 
 **解法**：先用 `Move-Item` 补齐，再 `git add -A`（git 会把移动识别为 rename，历史保留）。
 
+### pip 安装时的 Retrying / ReadTimeout 警告
+
+装 `beautifulsoup4` 时终端出现：
+
+```
+WARNING: Retrying (Retry(total=4, ...)) after connection broken by
+'ReadTimeoutError(...)': /packages/.../beautifulsoup4-4.15.0-py3-none-any.whl.metadata
+```
+
+这是 **pip 自带的重试**，不是失败。等它重试完，看到 `Successfully installed` 就说明装好了。重试 4 次仍失败，再检查网络或换清华镜像（`-i https://pypi.tuna.tsinghua.edu.cn/simple`）。
+
 ---
 
 ## 8. SQL 速查（SQLite）
@@ -1499,6 +1510,59 @@ return n == 1              # ← 循环外
 ### 判断口诀
 
 **422 = 请求格式不对（校验器拦住了），不是服务器坏了。** 先看 `loc` 定位字段，再看 `type` 判断错在哪一层。
+
+---
+
+## 15. requests + BeautifulSoup 踩坑（D28）
+
+### 1. 拿到的页面是「精简版」——服务器按身份返回
+
+同一个百度首页：
+
+- `requests` 默认（不带 UA）→ **2443 字节、11 个链接**
+- 带上浏览器的 `User-Agent` → **719485 字节、62 个链接**
+
+**原因**：服务器识别出「不是浏览器」，只给爬虫版。
+**解法**：加请求头：
+
+```python
+headers = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+}
+r = requests.get(url, headers=headers, timeout=10)
+```
+
+**判断方法**：先看长度对不对、`soup.title` 正不正常；跟浏览器里看到的不一致，就是拿到了精简版。
+
+### 2. 编码是 ISO-8859-1，中文乱码
+
+`r.encoding` 显示 `ISO-8859-1`（requests 按响应头猜的），但页面实际是 UTF-8。直接 `r.text` 中文会变乱码。
+
+**解法**：
+
+```python
+r.encoding = r.apparent_encoding   # 让 requests 从内容里自己猜编码
+# 或
+r.encoding = "utf-8"
+```
+
+### 3. `find_all("a")` 拿到的是标签，不是文字
+
+`a` 是 `<a>` 标签对象，要 `.text` 取文字、`.get("href")` 取链接。
+`find` 只拿第一个，`find_all` 拿全部。
+
+```python
+for a in soup.find_all("a"):
+    text = a.text.strip()        # 文字
+    href = a.get("href")         # 链接
+```
+
+### 4. 文字里有换行，CSV 一行被撑成多行
+
+`strip()` 只去**首尾**空白，去不掉中间换行。链接文字里带 `\n` 时，`csv.writer` 写出来的行会跨行。
+
+**解法**：`" ".join(a.text.split())`——先按任意空白切开，再用空格粘回去。
 
 ---
 
