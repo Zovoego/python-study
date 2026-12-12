@@ -1,9 +1,14 @@
 def generate(rowIndex):
-    row = [1] * (rowIndex + 1)                           #迭代版
-    for i in range(1, rowIndex + 1):
-        for j in range(i - 1, 0, -1):   # ← 注意方向
-            row[j] = row[j] + row[j - 1]
+    row = [1]                                            # 组合数公式（数学解法）
+    for k in range(1, rowIndex + 1):
+        row.append(row[-1] * (rowIndex - k + 1) // k)
     return row
+
+    # row = [1] * (rowIndex + 1)                           #迭代版
+    # for i in range(1, rowIndex + 1):
+    #     for j in range(i - 1, 0, -1):   # ← 注意方向
+    #         row[j] = row[j] + row[j - 1]
+    # return row
 
     # if rowIndex == 0:                                  #递归版
     #     return [1]

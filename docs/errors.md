@@ -1564,6 +1564,31 @@ for a in soup.find_all("a"):
 
 **解法**：`" ".join(a.text.split())`——先按任意空白切开，再用空格粘回去。
 
+### 5. 写 CSV 的两个参数：`encoding="utf-8-sig"` 与 `newline=""`
+
+```python
+with open("data/x.csv", "w", newline="", encoding="utf-8-sig") as f:
+    w = csv.writer(f)
+    w.writerow(["岗位名", "公司"])
+    w.writerows(rows)
+```
+
+**`utf-8-sig` 的 `sig` 是什么？**
+
+- `sig` = **signature（签名）**：写文件时在开头加 3 个字节 `EF BB BF`，这叫 **BOM**。
+- 这 3 个字节是给 Excel 等软件看的「身份证」：告诉它「我是 UTF-8，请用 UTF-8 解码」。
+- 不加 BOM 的纯 `utf-8`，Excel 打开中文会乱码；Python 自己读 `utf-8-sig` 时会自动忽略 BOM，不影响读。
+- **记忆锚**：`sig` = 签名 = 开头那 3 字节；代码写 `utf-8-sig` = 「UTF-8 + 签名」。
+
+**`newline=""` 是干什么的？**
+
+- Python 文本模式默认会把 `\n` 翻译成系统换行（Windows 上 `\n` → `\r\n`）。
+- `csv.writer` 自己已经按规范在每行末尾写 `\r\n`；再被 Python 翻译一次就变成 `\r\r\n`，结果**每行之间多一个空行**。
+- `newline=""` 关掉这层翻译，让 CSV 自己管换行。
+- **记忆锚**：**csv 自带换行笔，让写字的人自己来**——`newline=""` 就是「别翻译，原样写」。
+
+**验证**：Excel 打开看中文是否正常、行与行之间有没有空行。
+
 ---
 
 ## 怎么用这本手册

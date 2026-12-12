@@ -1,5 +1,5 @@
 def move_digit(nums):
-    left = 0
+    left = 0                                      # 交换法
     for right in range(len(nums)):
         if nums[right] != 0:
             nums[left], nums[right] = nums[right], nums[left]
