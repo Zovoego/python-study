@@ -1,6 +1,8 @@
 # Python 学习记录 · 从零到 FastAPI
 
-我从 2026 年 11 月 12 日起从零学 Python，一个月（D1–D26）从 `print` 写到 FastAPI 接口，目标：AI 应用开发岗。
+我从 2026 年 11 月 12 日起从零学 Python，一个月从 `print` 写到 FastAPI 接口和招聘数据采集，目标：AI 应用开发岗。
+
+**方向已定（D30 决策，2026-12-13）：招聘信息助手**——手上有 100 条真实岗位数据（`data/jobs_100.csv`，6 字段 × 100 行），继续做「求职 / 招聘信息助手」这条线。
 
 ## 目录
 
@@ -10,7 +12,8 @@
 | `src/practice/` | 每天学习后的练习与盲测题（含 D15/D16 的补做练习） |
 | `src/sql/` | SQLite 建表、插入、条件查询、分组统计、JOIN |
 | `src/pandas/` | Pandas 读 CSV、清洗、对比，以及 requests 入门 |
-| `main.py` | FastAPI 接口练习（D26 起：根接口、路径参数、查询参数） |
+| `data/` | 采集与练习数据（`jobs_100.csv` = 100 条岗位数据，6 字段） |
+| `main.py` | FastAPI 接口练习（D26 起：根接口、路径参数、查询参数；D27：Pydantic + POST） |
 | `docs/` | `errors.md` 报错手册、`journal.md` 学习日志、`problems.md` 题眼表 |
 
 ## 怎么跑
@@ -40,13 +43,13 @@ uvicorn main:app --reload
 
 ## 现在学到哪了
 
-**D26（2026-12-09）**：FastAPI 入门——能写 `GET /` 接口、路径参数与查询参数，用 `uvicorn` 启动并在浏览器/`/docs` 里调通。
+**D29（2026-12-12）**：招聘数据采集——`requests` + `BeautifulSoup` 抓 ciiczhaopin 列表页，翻 5 页 × 20 条，会处理编码、UA、翻页，写 CSV（`utf-8-sig` + `newline=""`）。
 
-之前走过的：Python 基础语法（变量/循环/函数/类）→ 文件读写与 JSON → git → SQL（建表/查询/分组/JOIN）→ Pandas 清洗。
+之前走过的：FastAPI（D26–D27：路径/查询参数、Pydantic、POST）→ Python 基础语法（变量/循环/函数/类）→ 文件读写与 JSON → git → SQL（建表/查询/分组/JOIN）→ Pandas 清洗。
 
 ## 接下来
 
-- W5 剩余：`requests` + `BeautifulSoup` 采集岗位数据，100 条落 CSV
+- W5 剩余：D31 数据清洗（去重/补字段/SQLite）+ D32 接口接上真实数据
 - W6：调用大模型 API（DeepSeek / 通义）
 - W7：Gradio / Streamlit 部署到公网
 - W8：RAG 问答系统
