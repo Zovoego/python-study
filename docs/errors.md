@@ -1591,6 +1591,112 @@ with open("data/x.csv", "w", newline="", encoding="utf-8-sig") as f:
 
 ---
 
+---
+
+## 16. SQLite 与分组统计（D31）
+
+**什么时候看**：要把 DataFrame 存进数据库、用 SQL 分组统计、或看到 `pd.read_sql` / `executemany` 不确定怎么写。
+
+### 16.1 入库全流程（d31_sqlite.py 的骨架）
+
+```python
+import sqlite3, pandas as pd
+
+df = pd.read_csv("data/jobs_d31_clean.csv", encoding="utf-8-sig")
+conn = sqlite3.connect("data/jobs.db")          # 没有会新建
+cur = conn.cursor()
+cur.execute("""CREATE TABLE IF NOT EXISTS jobs (
+    岗位名 TEXT, 公司 TEXT, 城市 TEXT, 薪资 TEXT,
+    学历 TEXT, 招聘人数 TEXT, 薪资类型 TEXT
+)""")
+cur.execute("DELETE FROM jobs")                  # 重跑不重复
+rows = df.values.tolist()
+cur.executemany("INSERT INTO jobs VALUES (?,?,?,?,?,?,?)", rows)
+conn.commit()
+print(pd.read_sql("SELECT COUNT(*) AS 条数 FROM jobs", conn))
+conn.close()
+```
+
+- **`df.values.tolist()`**：`df.values` 是「去掉了列名」的二维数组 → `tolist()` 变成嵌套列表，每个元素是一行 7 个值，正好对上 7 个 `?`。
+- **`executemany`**：一次插多行；占位符 `?` 的个数必须 = 每行值个数，对不上会报错。
+- **`commit()`**：不提交，数据只在内存连接里，关掉就没了。
+- **`DELETE FROM jobs`**：脚本要能反复跑，先清空再插；`CREATE TABLE IF NOT EXISTS` 只建一次。
+- **`SELECT COUNT(*)`** 是验收动作：数出来是不是 100。
+
+### 16.2 查询的两种写法
+
+```python
+# 写法 A：cursor + fetchall → 元组列表 [('全国', 15), ('东城', 8), ...]
+cur.execute("""SELECT 城市, COUNT(*) AS 岗位数 FROM jobs
+               GROUP BY 城市 ORDER BY 岗位数 DESC LIMIT 10""")
+for r in cur.fetchall():
+    print(r)
+
+# 写法 B：pd.read_sql → DataFrame（可继续 .head() / 排序 / 导出）
+print(pd.read_sql("""SELECT 城市, COUNT(*) AS 岗位数 FROM jobs
+                     GROUP BY 城市 ORDER BY 岗位数 DESC LIMIT 10""", conn))
+```
+
+- `"""上面的 SQL"""` 里的「上面的 SQL」只是**占位符**：把 SQL 原样放进三引号，不是真代码。
+- 写法 A 得到元组列表，写法 B 得到表格（DataFrame）；结果一样，后续处理用 B 更方便。
+
+### 16.3 分组统计模板
+
+```sql
+SELECT 城市, COUNT(*) AS 岗位数 FROM jobs
+GROUP BY 城市 ORDER BY 岗位数 DESC LIMIT 10
+```
+
+- `GROUP BY 城市`：按城市分组；`COUNT(*)`：每组数行数；`ORDER BY 岗位数 DESC`：降序；`LIMIT 10`：取前 10。
+- 本次结果：全国 15、东城 8、北京 8、长安 5、郑州 4、南明 4、静安 4、盘龙 3…
+- **注意**：`全国`、`东城`（属北京）、`静安`、`长安`、`盘龙` 等不是标准城市名——分组前要统一口径（D33 要处理）。
+
+---
+
+## 17. Pandas 清洗与条件赋值（D31）
+
+**什么时候看**：补缺失值、按条件改一列、输出 CSV、或者 `fillna` / `str.contains` / `df.loc` 写不顺手。
+
+### 17.1 新增一列 + 条件覆盖（分三段）
+
+```python
+df["薪资类型"] = "月薪"                                      # 1. 先铺默认
+df.loc[df["薪资"].str.contains("元/天"), "薪资类型"] = "日薪"  # 2. 含「元/天」= 日薪
+df.loc[df["薪资"] == "面议", "薪资类型"] = "面议"             # 3. 面议单独标
+```
+
+- 顺序：先默认、后覆盖；写反了（先标面议再铺默认）会把标记盖掉。
+- `df.loc[条件, "列名"] = 值` = 只改**满足条件的行**；`df["列名"]` 整体赋值会改整列。
+- 先 `df["薪资"] = df["薪资"].fillna("面议")` 再做类型判断，否则空值含不进「面议」。
+- 结果核对：`df["薪资类型"].value_counts()` → 月薪 92 / 面议 6 / 日薪 2。
+
+### 17.2 输出 CSV 与对齐
+
+```python
+df.to_csv("data/jobs_d31_clean.csv", index=False, encoding="utf-8-sig")
+```
+
+- `index=False`：不写行号列；`utf-8-sig`：带 BOM，Excel 打开中文不乱码。
+- **别覆盖旧产物**：写之前先 `ls data/` 确认；D31 把 `jobs_clean.csv`（D25 产物 5 列）覆盖了，靠 `git checkout -- data/jobs_clean.csv` 才恢复——新产物起新名 `jobs_d31_clean.csv`。
+- 表格显示不齐时：
+
+  ```python
+  pd.set_option("display.unicode.east_asian_width", True)
+  pd.set_option("display.unicode.ambiguous_as_wide", True)
+  pd.set_option("display.width", 200)
+  ```
+
+### 17.3 逻辑：「全部」用 all，「存在」用 any
+
+```python
+return all(v == 0 for v in rows.values())   # 全部为 0 → 异位词
+```
+
+- 写反成 `if v == 0: return True` 会把「有一个 0」（`{'a':0,'b':-1}`）当「全部为 0」→ 误判。
+- `any([...])`：有一个 True 就 True；`all([...])`：全 True 才 True；空：`all([])`=True、`any([])`=False。
+
+---
+
 ## 怎么用这本手册
 
 1. **报错时** → 先看「0 急救区」，对不上再看「1 速查表」，还不行才翻「2 详解」。**别从头读。**
