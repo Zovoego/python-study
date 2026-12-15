@@ -1,7 +1,20 @@
+import sqlite3
 from fastapi import FastAPI
 from pydantic import BaseModel
 
 app = FastAPI()
+
+def get_jobs(city: str = ""):
+    conn = sqlite3.connect("data/jobs.db")
+    conn.row_factory = sqlite3.Row
+    cur = conn.cursor()
+    if city:
+        cur.execute("SELECT * FROM jobs WHERE 城市 = ?", (city,))
+    else:
+        cur.execute("SELECT * FROM jobs")
+    rows = [dict(r) for r in cur.fetchall()]
+    conn.close()
+    return rows
 
 @app.get("/")
 def read_root():
@@ -22,7 +35,8 @@ def get_job(job_id: int):
 # ---------- 第 2 站：查询参数 ----------
 @app.get("/jobs")
 def list_jobs(city: str = "", min_salary: int = 0):
-    return {"city": city, "min_salary": min_salary}
+    jobs = get_jobs(city)
+    return {"count": len(jobs), "jobs": jobs}
 
 # ---------- 第 3 站：Pydantic + POST ----------
 class JobCreate(BaseModel):

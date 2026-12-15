@@ -1697,6 +1697,77 @@ return all(v == 0 for v in rows.values())   # 全部为 0 → 异位词
 
 ---
 
+## 18. FastAPI 接 SQLite 与参数化查询（D32）
+
+### 18.1 一条查询的完整链路
+
+```python
+conn = sqlite3.connect("data/jobs.db")
+conn.row_factory = sqlite3.Row          # 让行能按列名取值
+cur = conn.cursor()
+cur.execute("SELECT * FROM jobs LIMIT 3")
+rows = cur.fetchall()                   # [<sqlite3.Row>, ...]
+print([dict(r) for r in rows])          # Row → 普通字典（才能给 JSON 用）
+```
+
+- `row_factory = sqlite3.Row` 之前，行是元组；之后可以 `r["岗位名"]`。
+- **`dict(r)` 不能省**：`sqlite3.Row` 不是 JSON 可序列化类型，FastAPI 的 `jsonable_encoder` 处理不了，直接 return 会 500。
+
+### 18.2 参数化查询：`?` 占位符 + 元组传值
+
+```python
+cur.execute("SELECT * FROM jobs WHERE 城市 = ?", ("北京",))
+```
+
+- `?` 是**占位符**，`("北京",)` 是值；数据库驱动把「值」安全地绑进去。
+- **为什么不用 f-string**：
+
+  ```python
+  cur.execute(f"SELECT * FROM jobs WHERE 城市 = '{city}'")   # ❌ 危险
+  ```
+
+  `city = "北京' OR '1'='1"` → SQL 被篡改（**SQL 注入**）。参数化不是「SQL 不支持 f-string」，是「拼字符串把数据当成了代码」。
+- 元组里只有一个值也要逗号：`("北京",)`（`("北京")` 只是字符串）。
+
+### 18.3 全表 vs 过滤：`if city:` 的作用
+
+```python
+if city:
+    cur.execute("SELECT * FROM jobs WHERE 城市 = ?", (city,))
+else:
+    cur.execute("SELECT * FROM jobs")
+```
+
+- 如果只留 `WHERE 城市 = ?`：
+  - `city="北京"` → 8 条 ✔
+  - `city=""` → 查「城市 = 空串」→ **0 条**（不是 100 条）
+- 所以 `if city:` 不是「防混」，而是「**没指定 → 走全表**」。
+
+### 18.4 接口返回结构
+
+```python
+@app.get("/jobs")
+def list_jobs(city: str = ""):
+    jobs = get_jobs(city)
+    return {"count": len(jobs), "jobs": jobs}
+```
+
+- 返回 `{"count": 100, "jobs": [...]}`；`/jobs?city=北京` → 8。
+- FastAPI 返回中文正常（Starlette `JSONResponse` 默认 `ensure_ascii=False`）；自己 `json.dumps` 才要加 `ensure_ascii=False`。
+- 空结果：`/jobs?city=不存在` → `{"count": 0, "jobs": []}`，不报错。
+
+### 18.5 接口自测清单（5 项）
+
+| # | 测什么 | 例子 |
+|---|---|---|
+| 1 | 默认（不传参数） | `/jobs` → 100 条 |
+| 2 | 过滤命中 | `/jobs?city=北京` → 8 条 |
+| 3 | 过滤不命中 | `/jobs?city=不存在` → 0 条 |
+| 4 | 空值参数 | `/jobs?city=` → 100 条 |
+| 5 | 中文正常 | 返回里是「北京」不是 `\u5317\u4eac` |
+
+---
+
 ## 怎么用这本手册
 
 1. **报错时** → 先看「0 急救区」，对不上再看「1 速查表」，还不行才翻「2 详解」。**别从头读。**

@@ -13,7 +13,7 @@
 | `src/sql/` | SQLite 建表、插入、条件查询、分组统计、JOIN（D31：`d31_sqlite.py` 入库、`d31_query.py` 分组统计） |
 | `src/pandas/` | Pandas 读 CSV、清洗、对比，以及 requests 入门 |
 | `data/` | 采集与练习数据（`jobs_100.csv` = 100 条岗位数据，6 字段；`jobs_d31_clean.csv` = 清洗后 100 行 × 7 列；`jobs.db` = SQLite 库） |
-| `main.py` | FastAPI 接口练习（D26 起：根接口、路径参数、查询参数；D27：Pydantic + POST） |
+| `main.py` | FastAPI 接口练习（D26 起：根接口、路径参数、查询参数；D27：Pydantic + POST；D32：`/jobs` 接 SQLite 真实数据 + `?city=` 过滤） |
 | `docs/` | `errors.md` 报错手册、`journal.md` 学习日志、`problems.md` 题眼表 |
 
 ## 怎么跑
@@ -43,13 +43,13 @@ uvicorn main:app --reload
 
 ## 现在学到哪了
 
-**D31（2026-12-14）**：数据清洗 + SQLite + SQL 分组统计——给 100 条岗位数据加「薪资类型」列（月薪 92 / 面议 6 / 日薪 2），入 `data/jobs.db` 的 `jobs` 表，用 `GROUP BY + COUNT + ORDER BY` 查出城市 TOP10 与薪资类型分布。
+**D32（2026-12-15）**：`/jobs` 接口接上 SQLite 真实数据——`get_jobs(city)` 参数化查询（`WHERE 城市 = ?`），`/jobs` 返回 `{"count": 100, "jobs": [...]}`，`/jobs?city=北京` 返回 8 条，空结果 `{"count": 0, "jobs": []}` 不报错；顺带刷了 66 加一、88 合并两个有序数组。
 
 之前走过的：FastAPI（D26–D27：路径/查询参数、Pydantic、POST）→ Python 基础语法（变量/循环/函数/类）→ 文件读写与 JSON → git → SQL（建表/查询/分组/JOIN）→ Pandas 清洗。
 
 ## 接下来
 
-- W5 剩余：D32 接口接上真实数据
+- W5 剩余：D33 注册 DeepSeek 开放平台 / 配 API Key 环境变量
 - W6：调用大模型 API（DeepSeek / 通义）
 - W7：Gradio / Streamlit 部署到公网
 - W8：RAG 问答系统

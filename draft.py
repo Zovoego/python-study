@@ -20,5 +20,5 @@
 # print(repr(a.strip()))                 # '新闻\n\n  头条'
 # print(repr(" ".join(a.split())))       # '新闻 头条'
 
-# for i in range(1, 10):
-#     print(i)
+for i in range(2, -1, -1):
+    print(i)
