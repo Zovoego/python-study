@@ -4,7 +4,7 @@
 > 复盘**不复读**：先看两个 TOP 5 → 再看这周的条目 → 最后勾复查框。
 > 报错怎么修，去翻 `errors.md`。
 
-**进度：D1–D32（2026-11-12 ~ 12-15）｜69 条坑 ｜ 86 条方法。**
+**进度：D1–D33（2026-11-12 ~ 12-16）｜71 条坑 ｜ 88 条方法。**
 
 ---
 
@@ -155,6 +155,29 @@
 ---
 
 # 三、错题（新的在上面）
+
+## 2026-12-16（D33 · 大模型 API 第一课）
+
+**错题 1｜`setx` 命令写成了「占位符 + 真 Key」，Key 泄露且没生效**
+
+- **现象**：`setx DEEPSEEK_API_KEY "sk-你的key" sk-****…`——把模板的占位符和真实 Key 一起贴进命令行，还发进了聊天截图。结果：① 真实 Key 暴露；② 命令语法错，变量根本没写进注册表（`reg query` 查不到）。
+- **原因**：`setx` 的格式是 `setx 变量名 "值"`——**只三段**，值里不能带引号外的空格；模板里的 `sk-你的key` 是占位符，要整段换成自己的 Key。
+- **教训**：**API Key 是密码**。进了截图/聊天/代码就当作已泄露 → 去平台**删除重建**；配置用 `setx DEEPSEEK_API_KEY "sk-你的真实key"`，然后**重开终端**，用 `echo $env:DEEPSEEK_API_KEY` 验证（只显示前几位 + 长度）。
+
+- [ ] 新坑　·　[ ] 又犯了　·　[ ] 已经不会再犯
+
+---
+
+**错题 2｜把「存环境变量」当成 venv 里的事**
+
+- **现象**：配 Key 时问「存环境变量这一步是要在虚拟环境里面做吗？」
+- **原因**：把两件事混了——**环境变量**是用户级（写注册表 `HKCU\Environment`，所有终端、所有程序都能读）；**venv** 是项目级（决定 pip 装哪、python 用哪个解释器）。
+- **教训**：`setx` 在**任意终端**（不用激活 venv）执行；改完环境变量只有**新开终端**才继承。venv 激活不影响环境变量。
+
+- [ ] 新坑　·　[ ] 又犯了　·　[ ] 已经不会再犯
+
+---
+
 
 ## 2026-12-15（D32 · /jobs 接 SQLite 真实数据 + 66/88）
 
@@ -1234,6 +1257,41 @@ SELECT city, MAX(salary) FROM jobs GROUP BY city ORDER BY city DESC   -- 错
 ---
 
 # 四、正确的方法（新的在上面）
+
+## 2026-12-16（D33 · 大模型 API 第一课）
+
+**方法 1｜第一个 API 请求三步：建 client → create → 取 choices[0].message.content** `[讲机制]`
+
+- **做法**：
+
+  ```python
+  import os
+  from openai import OpenAI
+
+  client = OpenAI(api_key=os.environ["DEEPSEEK_API_KEY"], base_url="https://api.deepseek.com")
+  resp = client.chat.completions.create(
+      model="deepseek-chat",
+      messages=[{"role": "user", "content": "用一句话介绍你自己"}],
+  )
+  print(resp.choices[0].message.content)
+  ```
+
+- **每步在做什么**：`client` = 电话机（打给谁 base_url + 身份 api_key）；`create` = 拨号发请求（model 选模型、messages 是对话列表：role 谁说的 / content 说了什么）；`resp.choices[0].message.content` = 候选列表第 0 个 → message → 文字；`resp` 里还有 `model`、`usage`（prompt/completion/total token）。
+- **拿到什么**：`我是DeepSeek，由深度求索公司创造的AI助手…`；`model: deepseek-flash`、`usage: 11/33/44`。
+- **一句话**：**建 client（地址+Key）→ create 发 messages → 取 choices[0].message.content。**
+
+- [ ] 新坑　·　[ ] 又犯了　·　[ ] 已经不会再犯
+
+**方法 2｜Key 三原则：环境变量读、不进代码、泄露就删重建** `[划边界]`
+
+- **做法**：`api_key=os.environ["DEEPSEEK_API_KEY"]`——代码里只有变量名，没有 `sk-`；`.env`/终端/截图都不放真 Key；怀疑泄露 → 平台删除重建。
+- **为什么**：Key 是密码——泄露后别人能用你的额度/账号；进代码 = 进 git 历史 = 删不干净（改代码也留在历史里）。
+- **一句话**：**Key 只活在你的环境变量里，代码和仓库里永远只有「变量名」。**
+
+- [ ] 新坑　·　[ ] 又犯了　·　[ ] 已经不会再犯
+
+---
+
 
 ## 2026-12-15（D32 · /jobs 接 SQLite 真实数据 + 66/88）
 

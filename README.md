@@ -45,11 +45,13 @@ uvicorn main:app --reload
 
 **D32（2026-12-15）**：`/jobs` 接口接上 SQLite 真实数据——`get_jobs(city)` 参数化查询（`WHERE 城市 = ?`），`/jobs` 返回 `{"count": 100, "jobs": [...]}`，`/jobs?city=北京` 返回 8 条，空结果 `{"count": 0, "jobs": []}` 不报错；顺带刷了 66 加一、88 合并两个有序数组。
 
+**D33（2026-12-16）**：DeepSeek 开放平台注册 + API Key 环境变量 + `openai` SDK 发第一个请求——`src/basics/d33_chat.py` 打印出模型回复；顺带补了 169 多数元素（字典计数 / 排序取中 / Boyer-Moore 投票）。
+
 之前走过的：FastAPI（D26–D27：路径/查询参数、Pydantic、POST）→ Python 基础语法（变量/循环/函数/类）→ 文件读写与 JSON → git → SQL（建表/查询/分组/JOIN）→ Pandas 清洗。
 
 ## 接下来
 
-- W5 剩余：D33 注册 DeepSeek 开放平台 / 配 API Key 环境变量
+- W5 已完成 ✓（D33 已注册 DeepSeek 平台并跑通第一个 API 请求）
 - W6：调用大模型 API（DeepSeek / 通义）
 - W7：Gradio / Streamlit 部署到公网
 - W8：RAG 问答系统

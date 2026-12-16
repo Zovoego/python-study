@@ -1766,6 +1766,63 @@ def list_jobs(city: str = ""):
 | 4 | 空值参数 | `/jobs?city=` → 100 条 |
 | 5 | 中文正常 | 返回里是「北京」不是 `\u5317\u4eac` |
 
+## 19. DeepSeek API 与 openai SDK（D33）
+
+### 19.1 第一次调用最小代码
+
+```python
+import os
+from openai import OpenAI
+
+client = OpenAI(
+    api_key=os.environ["DEEPSEEK_API_KEY"],   # 从环境变量读，不进代码
+    base_url="https://api.deepseek.com",      # 换服务器：openai 格式兼容 DeepSeek
+)
+resp = client.chat.completions.create(
+    model="deepseek-chat",                    # DeepSeek 对话模型（返回可能显示 deepseek-flash 别名）
+    messages=[{"role": "user", "content": "用一句话介绍你自己"}],
+)
+print(resp.choices[0].message.content)
+```
+
+### 19.2 `resp` 的结构
+
+```
+resp
+├─ choices            # 候选回答列表
+│   └─ [0].message    # 消息对象：role=assistant, content=文字
+├─ model              # 实际模型（如 deepseek-flash）
+└─ usage              # prompt_tokens / completion_tokens / total_tokens
+```
+
+### 19.3 环境变量：setx 三段式
+
+```powershell
+setx DEEPSEEK_API_KEY "sk-xxxx"     # 三段！变量名 + 值（引号里就是值，别带占位符）
+```
+
+- 写进注册表 `HKCU\Environment`（用户级），**新开终端**才生效；不用激活 venv。
+- 验证：PowerShell `echo $env:DEEPSEEK_API_KEY`（只看前几位+长度）；cmd `echo %DEEPSEEK_API_KEY%`。
+- 环境变量 vs venv：环境变量=用户级/所有程序；venv=项目级（pip 装哪、python 用哪个）。
+
+### 19.4 常见报错
+
+| 现象 | 原因 | 解法 |
+|---|---|---|
+| `KeyError: 'DEEPSEEK_API_KEY'` | 终端是 setx 之前开的 | 重开终端 / 重启 VS Code |
+| `401 Authentication Fails` | Key 错/被删/复制多空格 | 核对环境变量；平台重建 Key |
+| `402 / Insufficient Balance` | 余额不足 | 平台充值或换免费额度（硅基流动） |
+| `404 / 400 model` | 模型名写错 | `deepseek-chat` / `deepseek-reasoner` |
+| 返回 `\u5317\u4eac` 之类 | 自己 json.dumps 了 | 打印 `message.content` 直接用 |
+
+### 19.5 Key 安全
+
+- **Key 是密码**：不进代码、不进 git、不进截图/聊天；泄露立刻去平台删除重建。
+- 代码里只出现 `os.environ["DEEPSEEK_API_KEY"]`。
+- `base_url` 是 DeepSeek 的 `https://api.deepseek.com`（openai SDK 默认打 OpenAI）。
+
+---
+
 ---
 
 ## 怎么用这本手册
