@@ -14,7 +14,7 @@
 | `src/pandas/` | Pandas 读 CSV、清洗、对比，以及 requests 入门 |
 | `data/` | 采集与练习数据（`jobs_100.csv` = 100 条岗位数据，6 字段；`jobs_d31_clean.csv` = 清洗后 100 行 × 7 列；`jobs.db` = SQLite 库） |
 | `main.py` | FastAPI 接口练习（D26 起：根接口、路径参数、查询参数；D27：Pydantic + POST；D32：`/jobs` 接 SQLite 真实数据 + `?city=` 过滤） |
-| `docs/` | `errors.md` 报错手册、`journal.md` 学习日志、`problems.md` 题眼表 |
+| `docs/` | `errors.md` 报错手册、`journal.md` 学习日志、`problems.md` 题眼表、`补题计划.md` 每日刷题执行表、`问答记录.md` 问出口的问题与答案 |
 
 ## 怎么跑
 
@@ -47,12 +47,14 @@ uvicorn main:app --reload
 
 **D33（2026-12-16）**：DeepSeek 开放平台注册 + API Key 环境变量 + `openai` SDK 发第一个请求——`src/basics/d33_chat.py` 打印出模型回复；顺带补了 169 多数元素（字典计数 / 排序取中 / Boyer-Moore 投票）。
 
+**D34（2026-12-17）**：大模型 API 第二课——`system` / `temperature` / `max_tokens` / `stream` 四个实验（`src/basics/d34_messages.py`）：system 控长度、temperature 0 vs 1 看随机性、max_tokens 截断与 `finish_reason`、stream 流式增量；顺带补了 21 合并两个有序链表（dummy 哨兵 + 双指针）、226 翻转二叉树（递归/前中后序等价）。
+
 之前走过的：FastAPI（D26–D27：路径/查询参数、Pydantic、POST）→ Python 基础语法（变量/循环/函数/类）→ 文件读写与 JSON → git → SQL（建表/查询/分组/JOIN）→ Pandas 清洗。
 
 ## 接下来
 
 - W5 已完成 ✓（D33 已注册 DeepSeek 平台并跑通第一个 API 请求）
-- W6：调用大模型 API（DeepSeek / 通义）
+- W6：调用大模型 API（DeepSeek / 通义）——D34 参数与流式已完成，D35 起多轮对话
 - W7：Gradio / Streamlit 部署到公网
 - W8：RAG 问答系统
 - W9：项目打磨 + 第一版简历

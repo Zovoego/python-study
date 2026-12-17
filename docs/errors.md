@@ -1823,6 +1823,61 @@ setx DEEPSEEK_API_KEY "sk-xxxx"     # 三段！变量名 + 值（引号里就是
 
 ---
 
+## 20. 大模型 API 参数与流式（D34）
+
+### 20.1 `system` 消息：工作说明书，不是寒暄
+
+- `messages` 的 `role` 三种：`system`（人设/规则/长度/格式）、`user`（用户）、`assistant`（模型历史回复）。
+- 不写 system：模型按默认风格回答——问概念常给 400 字 Markdown 长文（标题 + 代码块 + 示例）。
+- 写 system「你是一个严格的 Python 老师，回答必须控制在两句话内。」：同样问题变 2 句。
+- **想控制回复的「形状」（长度/风格/格式/角色），先改 system。**
+
+### 20.2 `temperature`：采样随机性旋钮
+
+- 模型每一步从「下一个词的概率分布」里采样；temperature 高 → 分布更平（冷门词有机会，表达多样）；低 → 更尖（总选高概率词，稳、可复现）。
+- 实验：`for t in (0, 1)` 各 3 次「用一句话形容秋天」→ t=0 三句句式几乎一样；t=1 三句意象/结构都不同。
+- `0` 也不是 100% 确定：服务端并行/浮点顺序仍可能带来细微差别。
+- 建议：代码/JSON/事实问答 0–0.3；日常问答/一般写作 0.8–1.2（默认 1）；起名/头脑风暴/创意 1.2–1.5。
+
+### 20.3 `max_tokens` 与 token
+
+- **单位是 token，不是字符**：中文约 1 汉字 ≈ 1 token 上下；英文 1 词 ≈ 1 token+；符号/数字/换行也各算。
+- 实验：`max_tokens` 20/50/200 问「用一段话介绍杭州」→ 20 截在「中国七大名」，50 截在「湖光山色与城市」，200 完整。
+- 精确数看 `usage`：`prompt_tokens` / `completion_tokens` / `total_tokens`。
+- 用途：控成本、控长度、固定输出预算；配合 system 里的「两句话内」更稳。
+
+### 20.4 `finish_reason`：为什么停的
+
+| 值 | 意思 | 怎么处理 |
+|---|---|---|
+| `stop` | 模型自己说完了（或碰到停止词） | 正常 |
+| `length` | 撞到 `max_tokens` 被截断 | 不够就调大 / 检查是否要重试 |
+| `content_filter` | 被内容安全拦了 | 换说法 |
+| `tool_calls` | 要调工具（以后学） | — |
+
+- 生产代码里看到 `finish_reason == "length"` 要警惕：回复是半截的。
+
+### 20.5 `stream=True`：流式输出
+
+```python
+stream = client.chat.completions.create(
+    model="deepseek-chat",
+    messages=[{"role": "user", "content": "用一段话介绍一下杭州"}],
+    stream=True,
+)
+for chunk in stream:
+    piece = chunk.choices[0].delta.content   # 增量文字（可能为空）
+    if piece:
+        print(piece, end="", flush=True)
+```
+
+- `stream` 返回**迭代器**，逐块（chunk）返回；`chunk.choices[0].delta.content` 是增量（约 1–3 字，可能空）。
+- 最后一块：`delta.content == ''`、`finish_reason == 'stop'`、带 `usage`（如 completion 116 / prompt 9 / total 125）。
+- 所有 `piece` 拼起来 = 普通模式 `resp.choices[0].message.content`。
+- 适合「打字机」体验/长回答边生成边显示；要完整结果、要 JSON 解析时用普通模式。
+
+---
+
 ---
 
 ## 怎么用这本手册
