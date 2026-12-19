@@ -23,7 +23,15 @@
 # for i in range(2, -1, -1):
 #     print(i)
 
-from collections import deque
-q = deque([1, 2, 3])
-print(q.popleft())   # 1
-print(q)             # deque([2, 3])
+# from collections import deque
+# q = deque([1, 2, 3])
+# print(q.popleft())   # 1
+# print(q)             # deque([2, 3])
+
+# for i in range(2):
+#     print(i)
+
+i = 0
+while i < 10:
+    i = i + 1
+print(i)

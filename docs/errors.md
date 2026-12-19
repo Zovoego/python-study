@@ -1880,6 +1880,73 @@ for chunk in stream:
 
 ---
 
+## 21. 多轮对话与历史列表（D35）
+
+### 21.1 它为什么会「忘事」
+
+模型本身**没有记忆**：每次请求都是独立的，它只能看到这次 `messages` 里传了什么。
+所以「它不记得上一轮」= 你这次没把上一轮发过去。**「记住」= 每次把完整历史一起发。**
+
+### 21.2 `messages` 是「逐条追加」的对话记录
+
+```python
+history = []                                    # 放循环外面，不要每轮清空
+history.append({"role": "user", "content": "我叫小明，我在学 Python"})
+...
+history.append({"role": "assistant", "content": 回复})
+```
+
+- `role` 三种：`system`（人设/规则）、`user`（用户）、`assistant`（模型）。
+- 历史里 **user 和 assistant 要成对**；只记 user 不记 assistant，它会「不记得自己说过什么」。
+- 每轮请求把 `messages=history` **整个列表**发过去（不是只发最新一条）。
+
+### 21.3 命令行多轮对话四件套（`d35_chat.py`）
+
+```python
+history = []
+while True:
+    问题 = input("你：")
+    if 问题 in ("exit", "quit"):        # 退出词
+        break
+    history.append({"role": "user", "content": 问题})
+    resp = client.chat.completions.create(
+        model="deepseek-chat",
+        messages=history,
+    )
+    回复 = resp.choices[0].message.content
+    print("AI：", 回复)
+    history.append({"role": "assistant", "content": 回复})
+```
+
+- `history = []` 放循环**外**；退出词写在 `create` 之前，避免浪费一次请求。
+- 两个 `append`：**先 user 再发请求**，拿到回复后 append **assistant**。
+- 验收：第 1 轮说「我叫小明，我在学 Python」，第 5 轮问「我在学什么？」→ 答「你在学 Python 呀！」并复述第 1 轮原话。
+
+### 21.4 最小对比实验（`d35_memory_test.py`）
+
+| 请求 | 做法 | 结果 |
+|---|---|---|
+| ① | 发「我叫小明，我在学 Python」 | 正常回复 |
+| ② | **不带历史**，只发「我叫什么名字？」 | 「我不知道你的名字呢……你也没有告诉过我。」 |
+| ③ | **带上历史**（第 1 轮 user + 第 1 轮 assistant 回复 + 新问题） | 「你好**小明**呀！」 |
+
+**结论**：同一句问题，带不带历史答案完全不同——「记忆」只是「把历史带上」。
+
+### 21.5 常见症状与排查
+
+| 症状 | 原因 |
+|---|---|
+| 聊两句就忘 | 没把 `messages=history` 整个发过去，只发了最新一条 |
+| 只记得我说过的、不记得它自己说的 | 历史里没 append `assistant` 回复 |
+| 越聊越慢 / token 一直涨 | 每轮都带完整历史，正常（长对话可裁剪最早几条） |
+| 第 1 轮就不对 | 历史空、`role` 写错、或 `history` 每轮被清空 |
+
+### 21.6 顺手：`...` 是 Python 的对象 `Ellipsis`
+
+骨架里 `print("回复2：", ...)` 会打出 `Ellipsis`——`...` 不是「空着」，是一个真实对象（占位/空函数常用）。骨架里的 `...` 必须换成真实表达式。
+
+---
+
 ## 怎么用这本手册
 
 1. **报错时** → 先看「0 急救区」，对不上再看「1 速查表」，还不行才翻「2 详解」。**别从头读。**

@@ -49,12 +49,14 @@ uvicorn main:app --reload
 
 **D34（2026-12-17）**：大模型 API 第二课——`system` / `temperature` / `max_tokens` / `stream` 四个实验（`src/basics/d34_messages.py`）：system 控长度、temperature 0 vs 1 看随机性、max_tokens 截断与 `finish_reason`、stream 流式增量；顺带补了 21 合并两个有序链表（dummy 哨兵 + 双指针）、226 翻转二叉树（递归/前中后序等价）。
 
+**D35（2026-12-18）**：命令行多轮对话——「记忆 = 每次把历史一起发」：`d35_memory_test.py` 对比（不带历史「不知道你的名字」vs 带历史「你好小明呀」）；`src/basics/d35_chat.py` 连聊 5 轮不丢上下文；顺带补了 13 罗马数字转整数（看下一位）、14 最长公共前缀（按列比较）。
+
 之前走过的：FastAPI（D26–D27：路径/查询参数、Pydantic、POST）→ Python 基础语法（变量/循环/函数/类）→ 文件读写与 JSON → git → SQL（建表/查询/分组/JOIN）→ Pandas 清洗。
 
 ## 接下来
 
 - W5 已完成 ✓（D33 已注册 DeepSeek 平台并跑通第一个 API 请求）
-- W6：调用大模型 API（DeepSeek / 通义）——D34 参数与流式已完成，D35 起多轮对话
+- W6：调用大模型 API（DeepSeek / 通义）——D34 参数与流式、D35 多轮对话已完成，D36 起 system + few-shot + JSON
 - W7：Gradio / Streamlit 部署到公网
 - W8：RAG 问答系统
 - W9：项目打磨 + 第一版简历
