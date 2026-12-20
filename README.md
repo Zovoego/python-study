@@ -51,12 +51,16 @@ uvicorn main:app --reload
 
 **D35（2026-12-18）**：命令行多轮对话——「记忆 = 每次把历史一起发」：`d35_memory_test.py` 对比（不带历史「不知道你的名字」vs 带历史「你好小明呀」）；`src/basics/d35_chat.py` 连聊 5 轮不丢上下文；顺带补了 13 罗马数字转整数（看下一位）、14 最长公共前缀（按列比较）。
 
+**D36（2026-12-19）**：让大模型输出 JSON——`src/basics/d36_json.py`（system 三句 + few-shot，稳出 `{"city","min_salary","keyword"}`）；`d36_repair.py` 两层校验（`json.loads` + `validate`）+ 自修复（失败把错误发回、最多重试 2 次）；顺带补了 20 有效的括号、58 最后一个单词长度、344 反转字符串。
+
+**D37（2026-12-20）**：栈 / 链表 / 树刷题——104 二叉树最大深度（递归 `1+max(左,右)`）、141 环形链表（快慢指针 `while fast and fast.next`）；W6 周复盘完成。
+
 之前走过的：FastAPI（D26–D27：路径/查询参数、Pydantic、POST）→ Python 基础语法（变量/循环/函数/类）→ 文件读写与 JSON → git → SQL（建表/查询/分组/JOIN）→ Pandas 清洗。
 
 ## 接下来
 
 - W5 已完成 ✓（D33 已注册 DeepSeek 平台并跑通第一个 API 请求）
-- W6：调用大模型 API（DeepSeek / 通义）——D34 参数与流式、D35 多轮对话已完成，D36 起 system + few-shot + JSON
+- W6 已完成 ✓（D34–D36：参数与流式、多轮对话、JSON 输出与自修复）
 - W7：Gradio / Streamlit 部署到公网
 - W8：RAG 问答系统
 - W9：项目打磨 + 第一版简历

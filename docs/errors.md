@@ -1947,6 +1947,100 @@ while True:
 
 ---
 
+## 22. JSON 输出校验与自修复（D36）
+
+### 22.1 两层校验：`json.loads` 只保语法
+
+`json.loads` 通过 ≠ 数据对——还要校验 **字段集合 / 类型 / 不多不少**：
+
+```python
+REQUIRED = {"city": str, "min_salary": int, "keyword": str}
+
+def validate(data):
+    problems = []
+    for k, t in REQUIRED.items():
+        if k not in data:
+            problems.append(f"缺少字段 {k}")
+        elif not isinstance(data[k], t):
+            problems.append(f"字段 {k} 类型错误")
+    extra = set(data) - set(REQUIRED)
+    if extra:
+        problems.append(f"多出字段：{sorted(extra)}")
+    return problems
+```
+
+### 22.2 `JSONDecodeError: Expecting value: line 1 column 1 (char 0)`
+
+= 第一个字符不是合法 JSON 开头。最常见：模型输出被 ` ```json ` 包住（第一个字符是反引号）。兜底：让模型「只输出 JSON 本体，不要 markdown 代码块」。
+
+### 22.3 `KeyError: 'city'`——键名看着一样，实际不是同一串
+
+`json.loads` 后先核对键：`[repr(k) for k in data]`、`[hex(ord(c)) for c in list(data.keys())[0]]`。常见源头：system prompt 里字段名打错（模型会照抄 prompt 的 key）。
+
+### 22.4 `NameError: name 'e' is not defined` / `name 'validate' is not defined`
+
+- `except json.JSONDecodeError as e:` 的 `e` 只在该 except 块内有效；把错误统一进一个 `error` 变量再复用。
+- `validate` 要先定义（放在 for 循环之前）再调用。
+
+### 22.5 自修复循环：把「原始输出 + 错误 + 字段要求」发回去
+
+```python
+for attempt in range(3):
+    raw = ask(messages)
+    error = None
+    try:
+        data = json.loads(raw)
+        problems = validate(data)
+        if not problems:
+            break
+        error = "字段校验失败：" + "；".join(problems)
+    except json.JSONDecodeError as e:
+        error = f"json 解析失败：{e}"
+    messages.append({"role": "assistant", "content": raw})
+    messages.append({"role": "user", "content": f"你上次的输出有问题：{error}。请只输出一个 JSON 对象本体，包含且仅包含字段：city（字符串）、min_salary（整数）、keyword（字符串），不要任何解释、不要 markdown 代码块。"})
+```
+
+### 22.6 约束层级（实测）
+
+few-shot 示例 > 字段说明 > 「只输出 JSON」这句话。删掉其中一层不一定立刻失败（temperature 默认 1，输出有随机性）；**约束不足时格式会摇摆**（纯 JSON / ```json 包裹），所以代码必须防御。
+
+---
+
+## 23. 栈 / 链表 / 树 与指针速查（D37）
+
+### 23.1 有效的括号（栈）
+
+`pairs = {")": "(", "]": "[", "}": "{"}`；左括号入栈；右括号：栈空 → False、栈顶不配 → False、配则 `pop`；结尾 `return not stack`。**多选判断用 `in`**（`ch in "([{"`），别写 `ch == "(" or "[" or "{"`（`"["` 恒真）。
+
+### 23.2 环形链表（快慢指针）
+
+```python
+slow = fast = head
+while fast and fast.next:     # 两个都要：fast 为 None / fast.next 为 None 都不能再走 2 步
+    slow = slow.next
+    fast = fast.next.next
+    if slow is fast:
+        return True
+return False
+```
+
+### 23.3 二叉树最大深度（递归）
+
+```python
+def max_depth(root):
+    if root is None:
+        return 0
+    return 1 + max(max_depth(root.left), max_depth(root.right))
+```
+
+树深 = 根 1 层 + 左右子树更深的那边（**不是** `1 + 左 + 右`，那是节点数）。
+
+### 23.4 对象打印：`__repr__` 与层序数组
+
+`print(root)` 默认 `<__main__.TreeNode object at 0x...>`；加 `__repr__` 显示 `TreeNode(3)`；看整棵树用 `level_order(root)`（BFS 层序、`None` 占位、去尾部 `None`）。
+
+---
+
 ## 怎么用这本手册
 
 1. **报错时** → 先看「0 急救区」，对不上再看「1 速查表」，还不行才翻「2 详解」。**别从头读。**

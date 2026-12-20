@@ -26,7 +26,7 @@ from collections import deque              # 「从 collections 模块里把 deq
 # 为什么建树要用它，不用 list
 # 操作	                          list	                      deque
 # 末尾 append / pop	              O(1)	                      O(1)
-# 开头 pop(0)	            O(n)（后面全往前挪）	       O(1)（popleft()）
+# 开头 pop(0)	             O(n)（后面全往前挪）	       O(1)（popleft()）
 # 建树/层序遍历要反复「取队首」，用 list.pop(0) 数据一多就慢；deque.popleft() 是常数时间。数据小的时候两者结果一样，但习惯上队列就用 deque。
 
 # 一句话：collections.deque = 双端队列；append 进右边、popleft 出左边 = 队列（先进先出），正好配 BFS 的「一层一层」顺序。
@@ -118,7 +118,7 @@ def invert_tree(root):
     invert_tree(root.right)                          # 再翻右子树
     return root
 
-# 将数转化为数组
+# 将树转化为数组
 def level_order(root):
     if not root:
         return []
