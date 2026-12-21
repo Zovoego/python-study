@@ -2041,6 +2041,79 @@ def max_depth(root):
 
 ---
 
+## 24. 命令行工具与链表双指针（D38）
+
+### 24.1 异常分类（DeepSeek / openai SDK）
+
+| 情况 | 异常类 | status_code | 消息 |
+|---|---|---|---|
+| Key 错 | `AuthenticationError` | 401 | `Authentication Fails, Your api key: ***rong is invalid` |
+| 断网/超时 | `APIConnectionError` | `None` | `Connection error.` |
+| 余额不足 | `APIStatusError` | 402 | （预留；`e.status_code == 402`） |
+| 其他 | `Exception` | — | 兜底打印 |
+
+```python
+from openai import AuthenticationError, APIConnectionError, APIStatusError
+
+try:
+    resp = client.chat.completions.create(model="deepseek-chat", messages=history)
+except AuthenticationError:
+    print("❌ Key 无效或已删除，检查环境变量 DEEPSEEK_API_KEY")
+    history.pop(); continue
+except APIConnectionError:
+    print("❌ 网络连不上或超时，检查网络后重试")
+    history.pop(); continue
+except APIStatusError as e:
+    if e.status_code == 402:
+        print("❌ 账户余额不足，去平台充值")
+    else:
+        print("❌ 接口返回错误：", e.status_code, str(e)[:120])
+    history.pop(); continue
+except Exception as e:
+    print("❌ 其他错误：", type(e).__name__, str(e)[:120])
+    history.pop(); continue
+```
+
+观察阶段用：`print(type(e).__name__, getattr(e, "status_code", None), str(e)[:200])`（`getattr` 防 AttributeError）。
+
+### 24.2 命令要在 append 之前判断
+
+`/clear`、`/exit` 必须在 `history.append({"role": "user", ...})` **之前**分支，否则命令本身会被当成用户消息发给模型。
+
+### 24.3 失败时 `history.pop()`
+
+请求失败后要 `history.pop()` 撤掉刚才 append 的 user 消息，否则历史里会出现「两条 user 连续、没有回答」。
+
+### 24.4 `SyntaxError: invalid syntax. Perhaps you forgot a comma?`
+
+括号里换行写参数，**中间项末尾必须有逗号**。注释掉上一行 `api_key=os.environ[...],` 时把行尾逗号一起注释了 → 下一行 `api_key="sk-wrong"` 缺逗号。修：`api_key="sk-wrong",`。
+
+### 24.5 链表双指针速查
+
+```python
+# 160 相交链表：换头走
+p, q = headA, headB
+while p is not q:
+    p = p.next if p else headB
+    q = q.next if q else headA
+return p
+
+# 206 反转链表：prev / cur / nxt
+prev, cur = None, head
+while cur:
+    nxt = cur.next
+    cur.next = prev
+    prev = cur
+    cur = nxt
+return prev
+```
+
+### 24.6 提示工程六策略（对应本周）
+
+① 写清指令（D36 字段清单）② 提供参考文本（未用）③ 拆复杂任务（未用）④ 给思考时间（未用）⑤ 外部工具（D36 校验）⑥ 系统测试（D36 validate 自修复）。已用 4 条，剩 2 条留给 W7 项目。
+
+---
+
 ## 怎么用这本手册
 
 1. **报错时** → 先看「0 急救区」，对不上再看「1 速查表」，还不行才翻「2 详解」。**别从头读。**

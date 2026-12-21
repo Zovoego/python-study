@@ -55,12 +55,15 @@ uvicorn main:app --reload
 
 **D37（2026-12-20）**：栈 / 链表 / 树刷题——104 二叉树最大深度（递归 `1+max(左,右)`）、141 环形链表（快慢指针 `while fast and fast.next`）；W6 周复盘完成。
 
+**D38（2026-12-21）**：命令行多轮对话工具升级——`/clear`、`/exit`、异常三分类（Key 错 `AuthenticationError` / 断网 `APIConnectionError` / 余额不足 402 预留）+ 兜底提示，出错 `history.pop()` 撤掉未回答的消息；刷题 160 相交链表（双指针换头）、206 反转链表（三指针）；读了提示工程六策略。
+
+
 之前走过的：FastAPI（D26–D27：路径/查询参数、Pydantic、POST）→ Python 基础语法（变量/循环/函数/类）→ 文件读写与 JSON → git → SQL（建表/查询/分组/JOIN）→ Pandas 清洗。
 
 ## 接下来
 
 - W5 已完成 ✓（D33 已注册 DeepSeek 平台并跑通第一个 API 请求）
-- W6 已完成 ✓（D34–D36：参数与流式、多轮对话、JSON 输出与自修复）
+- W6 已完成 ✓（D34–D38：参数与流式、多轮对话、JSON 输出与自修复、工具命令与异常处理）
 - W7：Gradio / Streamlit 部署到公网
 - W8：RAG 问答系统
 - W9：项目打磨 + 第一版简历
