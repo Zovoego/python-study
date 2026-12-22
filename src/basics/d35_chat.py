@@ -8,15 +8,57 @@ client = OpenAI(
 )
 
 history = []          # ← 历史列表，循环外初始化一次
+role_prompt = ""   # 当前角色，空 = 默认助手
 
 while True:
     question = input("你：")
     if question in ("exit", "quit", "q", "退出", "/exit"):
         break
+
     if question == "/clear":
         history.clear()
         print("（已清空历史）")
         continue
+
+    if question == "/summary":
+        if not history:
+            print("（还没有对话可总结）")
+            continue
+        msgs = [
+            {"role": "system", "content": "你是对话总结助手。把下面的对话总结成 3-5 条要点，每条不超过一句话。"},
+        ] + history + [
+            {"role": "user", "content": "请总结上面的对话。"},
+        ]
+        resp = client.chat.completions.create(model="deepseek-chat", messages=msgs)
+        print("摘要：", resp.choices[0].message.content)
+        continue
+
+    if question == "/translate" or question.startswith("/translate "):                # question.startswith("/translate ") 是字符串方法 .startswith() 的调用：检查 question 是否以 "/translate " 开头，返回 True 或 False， 如果只判断到 "/translate"，那么 /translates、/translateXYZ 之类也会命中——因为它们也是以 /translate 开头， startswith("命令 ") 表示「以命令+空格开头」——命令后面必须有东西；单独命令用 == 兜住。
+        text = question[len("/translate"):].strip()
+        if not text:
+            print("用法：/translate 要翻译的文字")
+            continue
+        msgs = [
+            {"role": "system", "content": "你是翻译助手。把用户输入翻译成英文，只输出译文，不要解释。"},
+            {"role": "user", "content": text},
+        ]
+        resp = client.chat.completions.create(model="deepseek-chat", messages=msgs)
+        print("译文：", resp.choices[0].message.content)
+        continue
+
+    if question == "/role" or question.startswith("/role "):
+        role = question[len("/role"):].strip()
+        if role in ("默认", "reset", "默认助手"):
+            role_prompt = ""
+            print("（已恢复默认助手）")
+            continue
+        if not role:
+            print("用法：/role 你希望的角色，例如：/role 你是一个历史老师（或 /role 默认 恢复默认）")
+            continue
+        role_prompt = role
+        print("（已切换角色：", role_prompt, "）")
+        continue
+
     history.append({"role": "user", "content": question})
     # resp = client.chat.completions.create(
     #     model="deepseek-chat",
@@ -46,10 +88,11 @@ while True:
 # # 这是 while True: 循环里的跳过本轮：回到循环开头，重新 input("你：")，等你下一条输入。
 # # 没有它的话，except 块执行完，程序会继续往下走（去执行 answer = resp... 那几行）——但 resp 根本没赋值 → NameError。所以出错后必须 continue 回到循环开头。
 
+    msgs = ([{"role": "system", "content": role_prompt}] if role_prompt else []) + history
     try:
         resp = client.chat.completions.create(
-        model="deepseek-chat",
-        messages=history,
+            model="deepseek-chat",
+            messages=msgs,
         )
     except AuthenticationError:
         print("❌ Key 无效或已删除，检查环境变量 DEEPSEEK_API_KEY")

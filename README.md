@@ -57,6 +57,8 @@ uvicorn main:app --reload
 
 **D38（2026-12-21）**：命令行多轮对话工具升级——`/clear`、`/exit`、异常三分类（Key 错 `AuthenticationError` / 断网 `APIConnectionError` / 余额不足 402 预留）+ 兜底提示，出错 `history.pop()` 撤掉未回答的消息；刷题 160 相交链表（双指针换头）、206 反转链表（三指针）；读了提示工程六策略。
 
+**D39（2026-12-22）**：命令行多轮对话工具加三个命令——`/summary`（临时 messages 总结，不动 history）、`/translate 你好世界`（独立 system 翻译、不进历史）、`/role 你是一个历史老师`（system 叠加，`/clear` 不清人设，`/role 默认` 恢复）+ 复盘「大模型 vs 普通程序」；W6 收尾，补题清零。
+
 
 之前走过的：FastAPI（D26–D27：路径/查询参数、Pydantic、POST）→ Python 基础语法（变量/循环/函数/类）→ 文件读写与 JSON → git → SQL（建表/查询/分组/JOIN）→ Pandas 清洗。
 

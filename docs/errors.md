@@ -2114,6 +2114,67 @@ return prev
 
 ---
 
+## 25. 命令式工具：/summary、/translate、/role（D39）
+
+### 25.1 命令匹配：`==` 只匹配「只有命令」
+
+```python
+if question == "/translate" or question.startswith("/translate "):
+    text = question[len("/translate"):].strip()
+```
+
+- `==`：只输 `/translate`（无参数）时命中 → 提示用法；
+- `startswith("/translate ")`：带参数时命中；**末尾空格别丢**，否则 `/translates` 也会被当命令；
+- 取参：`question[len("/translate"):].strip()` 或 `question.split(" ", 1)[1]`。
+
+### 25.2 /summary：临时 messages，不改 history
+
+```python
+msgs = [{"role": "system", "content": "你是总结助手，把对话压缩成 3–5 条要点。"}] + history + [
+    {"role": "user", "content": "请总结上面的对话。"}]
+resp = client.chat.completions.create(model="deepseek-chat", messages=msgs)
+```
+
+总结完 **不 append**；否则总结本身会被当对话内容，越聊越乱。空 history 先提示「还没有对话可总结」。
+
+### 25.3 /translate：独立 system，不带历史
+
+```python
+msgs = [
+    {"role": "system", "content": "你是翻译助手。把用户输入翻译成英文，只输出译文，不要解释。"},
+    {"role": "user", "content": text},
+]
+```
+
+翻译与聊天无关 → 不带 history、不 append；空参数打印「用法：/translate 要翻译的文字」。
+
+### 25.4 /role：system 叠加 + /clear 不清人设
+
+```python
+role_prompt = ""      # 循环外；/role 设定、/role 默认 清空
+...
+msgs = ([{"role": "system", "content": role_prompt}] if role_prompt else []) + history
+```
+
+- `/clear` 只清 history，**不清 role_prompt**（清完仍是历史老师）；
+- 恢复默认：`/role 默认`（或 reset）→ `role_prompt = ""`；无参数 `/role` 保持「用法提示」。
+
+### 25.5 /role 后仍自称 DeepSeek —— system 是软约束
+
+system prompt 是「人设层」，底层身份来自训练；想完全扮演，system 要加「不要提你是 DeepSeek 或大模型，只以角色身份回答」。
+
+### 25.6 大模型 vs 普通程序（W6 复盘对照表）
+
+| 维度 | 普通程序 | 大模型 |
+|---|---|---|
+| 同输入同输出 | 确定性：一样 | 概率采样：可能不同（temperature 调） |
+| 记忆 | 变量/文件/数据库 | 本身无状态；每次把 history 传进去 |
+| 关掉重开 | 数据还在（如果存了） | 不记得（history 在内存） |
+| 功能切换 | 改代码/写分支 | 同一模型 + 不同 system prompt（指令即程序） |
+| 可靠性 | 逻辑正确就稳 | 会幻觉；要校验/兜底/降温度/给资料 |
+
+---
+
 ## 怎么用这本手册
 
 1. **报错时** → 先看「0 急救区」，对不上再看「1 速查表」，还不行才翻「2 详解」。**别从头读。**
