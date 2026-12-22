@@ -2175,6 +2175,81 @@ system prompt 是「人设层」，底层身份来自训练；想完全扮演，
 
 ---
 
+## 26. Gradio 入门：Interface 与 ChatInterface（D40）
+
+### 26.1 装包与运行
+
+```powershell
+pip install gradio          # venv 里装（慢就加清华源 -i https://pypi.tuna.tsinghua.edu.cn/simple）
+python -c "import gradio; print(gradio.__version__)"   # 6.34.0
+python src/basics/d40_gradio.py                        # 终端打印 http://127.0.0.1:7860
+```
+
+- 浏览器没自动弹 → 手动复制终端地址；
+- 7860 被占用 → 关旧进程或 `launch(server_port=...)`；
+- `share=True` 可临时生成公网链接（W7 后半用 Hugging Face Space 部署）。
+
+### 26.2 `gr.Interface` 四件套 + 常见错
+
+```python
+import gradio as gr
+
+def reverse_string(s):
+    return s[::-1]
+
+demo = gr.Interface(fn=reverse_string, inputs="text", outputs="text")
+demo.launch()
+```
+
+- `gr.Interface(...)` 要赋值给 `demo`，否则 `demo.launch()` → `NameError: name 'demo' is not defined`；
+- 输入框/输出框的标签来自函数参数名与默认名（如 `s`、`output`）；可加 `title=`、`description=`。
+
+### 26.3 `str` 不可变：`TypeError: 'str' object does not support item assignment`
+
+```python
+s[left], s[right] = s[right], s[left]   # ✘ str 不支持
+s[:] = s[::-1]                           # ✘ 切片赋值也不支持
+return s[::-1]                           # ✔ 新建倒序串
+```
+
+`list`/`dict` 可原地改；`str`/`tuple` 不行。344 题的原地交换只适用于 `list`。
+
+### 26.4 `gr.ChatInterface`：fn(message, history)
+
+```python
+def chat(message, history):
+    print("history =", history)   # 先看真实结构，别凭文档
+    return "你说的是：" + message
+
+demo = gr.ChatInterface(fn=chat)
+demo.launch()
+```
+
+gradio 6.34 的 `history` 是**内容块列表**（不是 openai 的 str content）：
+
+```python
+[{'role': 'user', 'metadata': None, 'content': [{'text': '你好', 'type': 'text'}], 'options': None},
+ {'role': 'assistant', 'metadata': None, 'content': [{'text': '你说的是：你好', 'type': 'text'}], 'options': None}]
+```
+
+接 openai API 前要转换：
+
+```python
+def to_messages(history):
+    msgs = []
+    for item in history:
+        content = item["content"]
+        text = "".join(p.get("text", "") for p in content if isinstance(p, dict)) if isinstance(content, list) else str(content)
+        msgs.append({"role": item["role"], "content": text})
+    return msgs
+```
+
+### 26.5 文档 ≠ 实际版本
+
+docstring 说 content 可以是 `str`，实际打印是 list of parts。**以实际 print 为准**（先猜后跑的好例子）。
+
+---
+
 ## 怎么用这本手册
 
 1. **报错时** → 先看「0 急救区」，对不上再看「1 速查表」，还不行才翻「2 详解」。**别从头读。**

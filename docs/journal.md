@@ -4,13 +4,13 @@
 > 复盘**不复读**：先看两个 TOP 5 → 再看这周的条目 → 最后勾复查框。
 > 报错怎么修，去翻 `errors.md`。
 
-**进度：D1–D39（2026-11-12 ~ 12-22）｜86 条坑 ｜ 115 条方法。**
+**进度：D1–D40（2026-11-12 ~ 12-23）｜89 条坑 ｜ 118 条方法。**
 
 ---
 
 ## 一、高频坑 TOP 5（跨天提炼）
 
-> 86 条散在各天，但有些坑其实是**同一类**。按模式归并一次，比按日期翻十次有用。
+> 89 条散在各天，但有些坑其实是**同一类**。按模式归并一次，比按日期翻十次有用。
 > **反复犯的错才值得警惕**——偶尔一次的东西不用记。
 
 ### ① 「能跑」不等于「对」—— 最高频
@@ -146,11 +146,11 @@
 | 标签 | 含义 | 条数 |
 |---|---|---|
 | `[别的写法]` | 主动找第二种解法、换数据结构、换写法 | 7 |
-| `[划边界]` | 引号、类型、容器、位置的边界判断 | 21 |
+| `[划边界]` | 引号、类型、容器、位置的边界判断 | 23 |
 | `[先猜后跑]` | 预测写在运行之前 | 6 |
 | `[反向实验]` | 故意写错 / 换顺序 / 多情形对比，看它怎么坏 | 8 |
 | `[讲机制]` | 用自己的话说清「为什么」「不这样会怎样」 | 15 |
-| `[拆开写]` | 拆函数、拆中间变量、生成与输出分离 | 11 |
+| `[拆开写]` | 拆函数、拆中间变量、生成与输出分离 | 12 |
 | `[测脏数据]` | 防御性编程、拿最脏的样本试 | 4 |
 | `[自己验证]` | 不轻信别人给的数，自己数一遍 | 5 |
 | `[print 中间值]` | 用 `print` 把猜测变成事实 | 1 |
@@ -165,6 +165,28 @@
 ---
 
 # 三、错题（新的在上面）
+
+## 2026-12-23（D40 · Gradio 入门：Interface 与 ChatInterface）
+
+### 1. `gr.Interface(...)` 没赋值，`demo.launch()` 报 NameError
+
+- **现象**：`gr.Interface(fn=reverse_string, inputs="text", outputs="text")` 下一行写 `demo.launch()` → `NameError: name 'demo' is not defined`。
+- **原因**：`gr.Interface(...)` 返回一个界面对象，必须接到变量上，后面才能 `.launch()`。
+- **正解**：`demo = gr.Interface(fn=..., inputs=..., outputs=...)` → `demo.launch()`。
+- **教训**：**「对象」要接住**——`xxx = 构造函数(...)` 再 `xxx.方法()`；`demo.launch()` 的 `demo` 必须来自赋值。
+
+### 2. 字符串没有「原地交换」——`s[left], s[right] = ...` 与 `s[:] = s[::-1]` 都报错
+
+- **现象**：把 344 题的原地 swap 搬进 `reverse_string(s)` → `TypeError: 'str' object does not support item assignment`；改成 `s[:] = s[::-1]` 还是同样报错。
+- **原因**：`str` **不可变**（不能改某个位置、也不能切片赋值）；`list` 才能原地改。`s[:] = ...` 是列表的「原地切片赋值」，字符串不支持。
+- **正解**：`return s[::-1]`（新建倒序串）；或 `s = s[::-1]; return s`（重新绑定变量，不是改原串）。
+- **教训**：**先问「这个类型可不可变」**——`list`/`dict` 可原地改；`str`/`tuple` 不行，只能返回新对象。
+
+### 3. 文档说 history 是 openai 风格 str，实际是「内容块列表」
+
+- **现象**：按 Gradio 6 文档/docstring 以为 `history = [{"role": "user", "content": "你好"}, ...]`，实际 `print(history)` 是 `{'role': 'user', 'metadata': None, 'content': [{'text': '你好', 'type': 'text'}], 'options': None}`。
+- **正解**：以实际打印为准；取文字用 `item["content"][0]["text"]`（或拼所有 text 块）；调 openai API 前写 `to_messages(history)` 转换。
+- **教训**：**文档/别人说的格式都可能和版本不一致——先 print 再看**。
 
 ## 2026-12-22（D39 · 命令行工具三命令 + W6 周复盘）
 
@@ -1390,6 +1412,25 @@ SELECT city, MAX(salary) FROM jobs GROUP BY city ORDER BY city DESC   -- 错
 ---
 
 # 四、正确的方法（新的在上面）
+
+## 2026-12-23（D40 · Gradio 入门：Interface 与 ChatInterface）
+
+### 1. gr.Interface 四件套
+
+- **做法**：`import gradio as gr` → 写 `fn(输入) -> 输出` 的函数 → `demo = gr.Interface(fn=fn, inputs="text", outputs="text")` → `demo.launch()`；终端打印 `http://127.0.0.1:7860`。
+- **界面 = 收集 → 调 fn → 显示返回值**；输入框/输出框的标签来自参数名（`s`、`output`），后续可用 `title=`/`description=` 改。
+- 标签：`[拆开写]`
+
+### 2. gr.ChatInterface：fn(message, history) → 返回一段文字
+
+- **做法**：`def chat(message, history): return "你说的是：" + message`；`demo = gr.ChatInterface(fn=chat)`；`demo.launch()`。
+- **history 是内容块列表**（gradio 6）：`[{'role': 'user', 'metadata': None, 'content': [{'text': '你好', 'type': 'text'}], 'options': None}, ...]`；接 API 前要 `to_messages(history)` 转成 openai `messages`。
+- 标签：`[划边界]`
+
+### 3. 类型可不可变：原地操作只对 list
+
+- **做法**：`reverse_string(s)` 用 `return s[::-1]`；不要用 `s[left], s[right] = ...` / `s[:] = ...`（str 不可变）。
+- 标签：`[划边界]`
 
 ## 2026-12-22（D39 · 命令行工具三命令 + W6 复盘）
 

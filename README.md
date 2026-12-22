@@ -59,6 +59,8 @@ uvicorn main:app --reload
 
 **D39（2026-12-22）**：命令行多轮对话工具加三个命令——`/summary`（临时 messages 总结，不动 history）、`/translate 你好世界`（独立 system 翻译、不进历史）、`/role 你是一个历史老师`（system 叠加，`/clear` 不清人设，`/role 默认` 恢复）+ 复盘「大模型 vs 普通程序」；W6 收尾，补题清零。
 
+**D40（2026-12-23）**：Gradio 入门——`pip install gradio`（6.34.0）→ `gr.Interface` 最简 demo（`reverse_string` 倒序串，浏览器 `127.0.0.1:7860` 验证）→ `gr.ChatInterface` 对话框（`fn(message, history)` 多轮回复）；看清 gradio 6 的 `history` 是内容块列表（`content: [{'text': ..., 'type': 'text'}]`），不是 openai 风格 str，D41 接 W6 前用 `to_messages` 转换。
+
 
 之前走过的：FastAPI（D26–D27：路径/查询参数、Pydantic、POST）→ Python 基础语法（变量/循环/函数/类）→ 文件读写与 JSON → git → SQL（建表/查询/分组/JOIN）→ Pandas 清洗。
 
