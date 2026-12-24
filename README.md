@@ -61,6 +61,8 @@ uvicorn main:app --reload
 
 **D40（2026-12-23）**：Gradio 入门——`pip install gradio`（6.34.0）→ `gr.Interface` 最简 demo（`reverse_string` 倒序串，浏览器 `127.0.0.1:7860` 验证）→ `gr.ChatInterface` 对话框（`fn(message, history)` 多轮回复）；看清 gradio 6 的 `history` 是内容块列表（`content: [{'text': ..., 'type': 'text'}]`），不是 openai 风格 str，D41 接 W6 前用 `to_messages` 转换。
 
+**D41（2026-12-24）**：`app.py` 把 W6 的 API 接进 Gradio——`to_messages`（gradio 内容块→openai messages）+ `chat` 生成器（先 yield「正在思考…」）+ 异常分类提示 + Key 启动检查；`ChatInterface` 加标题/免责说明、`Chatbot(buttons=[...])` 清空按钮（清 `demo.chatbot_value` 同步清内部历史）。浏览器里 2 轮记忆 ✔、清空后「不记得」✔。
+
 
 之前走过的：FastAPI（D26–D27：路径/查询参数、Pydantic、POST）→ Python 基础语法（变量/循环/函数/类）→ 文件读写与 JSON → git → SQL（建表/查询/分组/JOIN）→ Pandas 清洗。
 

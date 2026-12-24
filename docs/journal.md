@@ -4,13 +4,13 @@
 > 复盘**不复读**：先看两个 TOP 5 → 再看这周的条目 → 最后勾复查框。
 > 报错怎么修，去翻 `errors.md`。
 
-**进度：D1–D40（2026-11-12 ~ 12-23）｜89 条坑 ｜ 118 条方法。**
+**进度：D1–D41（2026-11-12 ~ 12-24）｜92 条坑 ｜ 122 条方法。**
 
 ---
 
 ## 一、高频坑 TOP 5（跨天提炼）
 
-> 89 条散在各天，但有些坑其实是**同一类**。按模式归并一次，比按日期翻十次有用。
+> 92 条散在各天，但有些坑其实是**同一类**。按模式归并一次，比按日期翻十次有用。
 > **反复犯的错才值得警惕**——偶尔一次的东西不用记。
 
 ### ① 「能跑」不等于「对」—— 最高频
@@ -149,9 +149,9 @@
 | `[划边界]` | 引号、类型、容器、位置的边界判断 | 23 |
 | `[先猜后跑]` | 预测写在运行之前 | 6 |
 | `[反向实验]` | 故意写错 / 换顺序 / 多情形对比，看它怎么坏 | 8 |
-| `[讲机制]` | 用自己的话说清「为什么」「不这样会怎样」 | 15 |
-| `[拆开写]` | 拆函数、拆中间变量、生成与输出分离 | 12 |
-| `[测脏数据]` | 防御性编程、拿最脏的样本试 | 4 |
+| `[讲机制]` | 用自己的话说清「为什么」「不这样会怎样」 | 16 |
+| `[拆开写]` | 拆函数、拆中间变量、生成与输出分离 | 14 |
+| `[测脏数据]` | 防御性编程、拿最脏的样本试 | 5 |
 | `[自己验证]` | 不轻信别人给的数，自己数一遍 | 5 |
 | `[print 中间值]` | 用 `print` 把猜测变成事实 | 1 |
 | `[产品化]` | 从「能跑」到「好用」 | 1 |
@@ -165,6 +165,27 @@
 ---
 
 # 三、错题（新的在上面）
+
+## 2026-12-24（D41 · Gradio 接上大模型 API）
+
+### 1. 测「Key 错」时把字面量当成环境变量名
+
+- **现象**：把 `api_key=os.environ["DEEPSEEK_API_KEY"]` 改成 `api_key=os.environ["sk-wrong"]` → 启动就 `KeyError: 'sk-wrong'`，程序没起来、根本没走到 `chat` 的 `except`。
+- **原因**：`os.environ[...]` 里的是**环境变量名**；"sk-wrong" 是 key 的值，不是变量名。
+- **正解**：测 401 要写 `api_key="sk-wrong"`（直接字符串，不经 `os.environ`）→ 程序能起、发消息 → `AuthenticationError` → 界面提示。
+- **教训**：**「环境变量名」和「值」别混**；顺带发现 Key 是启动时读的，缺 Key 启动就崩，加 `os.environ.get` + `SystemExit` 提示。
+
+### 2. `demo = gr.ChatInterface(...)` 定义 3 次 + `launch()` 夹在中间
+
+- **现象**：页面只有聊天框，没有标题、免责、清空按钮——因为最后一次 `demo = ChatInterface(...)` 在 `demo.launch()` 之后，启动的是前面那个旧的。
+- **正解**：**只留一套** `demo = gr.ChatInterface(fn=chat, chatbot=chatbot, title=..., description=...)`，`clear_btn.click(...)` 放 `with demo:` 里，`demo.launch()` 放**最后**。
+- **教训**：`demo = ...` 是**覆盖**；`launch()` 启动的是当时那个对象——先组装完再启动。
+
+### 3. 清空聊天框 ≠ 清空历史
+
+- **现象**：只把聊天框置空，下一轮模型「还认识你」——因为 ChatInterface 内部另存 `chatbot_state`。
+- **正解**：`clear_btn.click(lambda: [], None, demo.chatbot_value)`——`chatbot_value` 是官方留的外部更新入口，置空会同步清掉 UI 与内部状态。
+- **教训**：**界面状态 ≠ 数据状态**；「清空」要清的是那份真正被当 history 传走的数据。
 
 ## 2026-12-23（D40 · Gradio 入门：Interface 与 ChatInterface）
 
@@ -1412,6 +1433,29 @@ SELECT city, MAX(salary) FROM jobs GROUP BY city ORDER BY city DESC   -- 错
 ---
 
 # 四、正确的方法（新的在上面）
+
+## 2026-12-24（D41 · Gradio 接上大模型 API）
+
+### 1. app.py 四段式：配置 → 转换 → 对话 → 界面
+
+- **做法**：① 配置（client + Key 启动检查）② `to_messages(history)`（gradio 内容块 → openai messages）③ `chat(message, history)` 生成器（yield 思考 → API → yield 回复；try/except 分类提示）④ 界面（`Chatbot(buttons=[copy, clear_btn])` + `ChatInterface(fn=..., chatbot=..., title=..., description=...)` + `with demo: clear_btn.click(lambda: [], None, demo.chatbot_value)` + `demo.launch()`）。
+- 每一段都能单独 print 验证：先测 to_messages（打 messages），再测 chat，再接界面。
+- 标签：`[拆开写]`
+
+### 2. 生成器做「正在思考…」
+
+- **做法**：`def chat(...): yield "正在思考…"` → 调 API → `yield 答案`；异常分支也 `yield 提示`。ChatInterface 会先显示「正在思考…」，回复到了再替换。
+- 标签：`[拆开写]`
+
+### 3. 清空按钮：清 `demo.chatbot_value`
+
+- **做法**：`clear_btn = gr.Button("清空")`；`chatbot = gr.Chatbot(buttons=["copy", clear_btn])`；`with demo: clear_btn.click(lambda: [], None, demo.chatbot_value)`。点清空后聊天框空、再问「我叫什么」答"不知道"。
+- 标签：`[讲机制]`
+
+### 4. 异常兜底放在 chat 边界 + 启动检查
+
+- **做法**：`try/except` 包 API 调用：`AuthenticationError`→Key 提示、`APIConnectionError`→网络提示、`APIStatusError(402)`→余额提示、`Exception`→通用；启动时 `key = os.environ.get("DEEPSEEK_API_KEY"); if not key: raise SystemExit(...)`。
+- 标签：`[测脏数据]`
 
 ## 2026-12-23（D40 · Gradio 入门：Interface 与 ChatInterface）
 

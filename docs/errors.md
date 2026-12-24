@@ -2250,6 +2250,50 @@ docstring 说 content 可以是 `str`，实际打印是 list of parts。**以实
 
 ---
 
+## 27. Gradio 接大模型 API：报错与常见坑（D41）
+
+### 27.1 应用四段式
+
+配置（client + Key 检查）→ `to_messages` → `chat` 生成器 → 界面。哪段出错就先 print 哪段的输出。
+
+```python
+def to_messages(history):
+    msgs = []
+    for item in history:
+        content = item["content"]
+        if isinstance(content, list):
+            text = "".join(p.get("text", "") for p in content if isinstance(p, dict))
+        else:
+            text = str(content)
+        msgs.append({"role": item["role"], "content": text})
+    return msgs
+```
+
+### 27.2 常见报错
+
+| 现象 | 原因 | 解法 |
+|---|---|---|
+| `KeyError: 'sk-wrong'` 启动就崩 | 把 key 值写进 `os.environ["..."]` 当变量名 | 测 401 用 `api_key="sk-wrong"` 直接字符串 |
+| 页面没标题/免责/清空按钮 | `demo` 定义多次，`launch()` 在最后那个之前 | 只留一套，`launch()` 放最后 |
+| 清空后模型还记得 | 只清聊天框，`chatbot_state` 还在 | `clear_btn.click(lambda: [], None, demo.chatbot_value)` |
+| 界面一直转圈/卡住 | 终端有报错（Key/网络/余额） | 看终端；`chat` 里 `try/except` 返回提示 |
+| 401 界面红字 | `AuthenticationError` 没接住 | `except AuthenticationError: yield "（Key 无效…）"` |
+| 断网界面卡 | `APIConnectionError` 没接住 | `except APIConnectionError: yield "（网络连不上…）"` |
+
+### 27.3 启动检查（Key 缺失时给人话）
+
+```python
+key = os.environ.get("DEEPSEEK_API_KEY")
+if not key:
+    raise SystemExit("没有找到环境变量 DEEPSEEK_API_KEY：先 setx DEEPSEEK_API_KEY \"sk-...\"，再重开终端")
+```
+
+### 27.4 云上部署注意（D42 起）
+
+本地 Key 在环境变量里；Hugging Face Space 要在 **Settings → Secrets** 里配 `DEEPSEEK_API_KEY`（不要提交到仓库）。
+
+---
+
 ## 怎么用这本手册
 
 1. **报错时** → 先看「0 急救区」，对不上再看「1 速查表」，还不行才翻「2 详解」。**别从头读。**
