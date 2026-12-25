@@ -4,7 +4,7 @@
 > 复盘**不复读**：先看两个 TOP 5 → 再看这周的条目 → 最后勾复查框。
 > 报错怎么修，去翻 `errors.md`。
 
-**进度：D1–D41（2026-11-12 ~ 12-24）｜92 条坑 ｜ 122 条方法。**
+**进度：D1–D42（2026-11-12 ~ 12-25）｜94 条坑 ｜ 125 条方法。**
 
 ---
 
@@ -165,6 +165,21 @@
 ---
 
 # 三、错题（新的在上面）
+
+## 2026-12-25（D42 · 部署：HF 被拦 → 改走 Streamlit Cloud）
+
+### 1. Hugging Face 418 + 登录后会话不保留：不是邮箱问题
+
+- **现象**：注册 HF 反复 `418 Something went wrong`；换 Outlook、163 邮箱一样 418；登录后邮箱收到「new login」，但浏览器仍显示未登录；手机流量也打不开。
+- **排查**：换邮箱 → 一样；手机 4G → 登不上；开加速器后 GitHub 可用 → 说明是**网络出口被 HF 风控/拦截**，不是账号/浏览器/邮箱的问题。
+- **正解**：不在 HF 死磕 → 换原计划的备选 **Streamlit Community Cloud**（GitHub 登录，开加速器即可）。
+- **教训**：**先划定问题边界**：换邮箱/换浏览器/换网络各试一次；都不行就是平台/网络限制 → 换路线，别耗。
+
+### 2. Streamlit Cloud 部署页默认值都是示例
+
+- **现象**：部署页默认填的是 `zovoego/repo`、`master`、`streamlit_app.py`——照填会部署失败。
+- **正解**：按自己的仓库实际填：Repository `Zovoego/job-assistant`、Branch `main`、Main file path `app.py`。
+- **教训**：**默认值只是示例**；部署后看构建日志 + 页面提示再调。
 
 ## 2026-12-24（D41 · Gradio 接上大模型 API）
 
@@ -1433,6 +1448,33 @@ SELECT city, MAX(salary) FROM jobs GROUP BY city ORDER BY city DESC   -- 错
 ---
 
 # 四、正确的方法（新的在上面）
+
+## 2026-12-25（D42 · 部署：HF 被拦 → 改走 Streamlit Cloud）
+
+### 1. 上线四步：建仓库 → 传三件套 → 部署 → 配 Secrets
+
+- **做法**：① GitHub 新建 `job-assistant` 仓库（Public）→ Add file → Upload files 传 `app.py`、`requirements.txt`（根目录）② `share.streamlit.io` → Sign in with GitHub → Create app → 填 Repository/Branch/Main file ③ Deploy 等构建 ④ Settings → Secrets 粘 `DEEPSEEK_API_KEY = "sk-你的key"` → Save → 自动重启 → 发消息验证。
+- 上线后 URL：`https://job-assistant-ej5v7gtygdb2m6y2gjfdi.streamlit.app`
+- 标签：`[拆开写]`
+
+### 2. Key 双来源：st.secrets 优先，环境变量兜底
+
+- **做法**：
+```python
+def get_key():
+    try:
+        return st.secrets["DEEPSEEK_API_KEY"]
+    except Exception:
+        return os.environ.get("DEEPSEEK_API_KEY")
+```
+- 云端用 Secrets、本地跑用环境变量——同一份代码两边都能跑。
+- 标签：`[拆开写]`
+
+### 3. 把 Gradio 界面改写成 Streamlit 聊天界面
+
+- **做法**：`st.session_state.messages` 存历史（直接 openai 格式 `{"role","content"}`）；`st.chat_message(role)` + `st.markdown` 渲染；`st.chat_input` 收输入；「正在思考…」用 `ph = st.empty(); ph.markdown("正在思考…")` 再 `ph.markdown(answer)`；清空 = `st.session_state.messages = []` + `st.rerun()`；异常 4 类同样在调 API 处兜底。
+- **关键差异**：Streamlit 每次交互整页重跑 → 状态必须放 `session_state`，不能靠局部变量。
+- 标签：`[讲机制]`
 
 ## 2026-12-24（D41 · Gradio 接上大模型 API）
 

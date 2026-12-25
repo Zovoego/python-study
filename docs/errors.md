@@ -2294,6 +2294,39 @@ if not key:
 
 ---
 
+## 28. 部署上线：HF 418、Streamlit Cloud 与 Secrets（D42）
+
+### 28.1 Hugging Face 注册/登录 418
+
+- **症状**：注册页 `418 Something went wrong`；登录后收到 new login 邮件但页面未登录；换 Outlook / 163 邮箱无效；手机流量打不开。
+- **判断**：换邮箱/换网络都无效 → 网络出口被 HF 风控/拦截（邮件里 Location: Germany 是出口 IP 定位，不是盗号）。
+- **处理**：换平台（Streamlit Community Cloud，GitHub 登录，开加速器可用）。
+
+### 28.2 Streamlit Community Cloud 部署
+
+- 入口：`https://share.streamlit.io` → Sign in with GitHub → 授权 → **Create app**。
+- 填：**Repository** `Zovoego/job-assistant`、**Branch** `main`、**Main file path** `app.py`（不要用默认的 master / streamlit_app.py）。
+- 应用地址：`https://<名字>-<随机串>.streamlit.app`（App URL 可填自定义前缀）。
+
+### 28.3 Secrets（TOML）
+
+- 位置：应用右上角 `⋮` → **Settings → Secrets**。
+- 内容（整段替换示例占位符）：
+```toml
+DEEPSEEK_API_KEY = "sk-你的key"
+```
+- Save 后约 1 分钟自动重启；红字「没有配置 DEEPSEEK_API_KEY」= Secrets 没读到。
+- 代码里 `st.secrets["DEEPSEEK_API_KEY"]` 读，本地回退 `os.environ.get(...)`。
+
+### 28.4 Streamlit 版三件套
+
+- `app.py`（`st.chat_*` + `session_state`）、`requirements.txt`（`streamlit` + `openai==3.70.0`）放仓库根目录。
+- 根目录旧 `requirements.txt` 是 UTF-16 且只有 pandas/requests → 不要复用。
+
+### 28.5 本地验证
+
+- `streamlit run app.py --server.headless true --server.port 8502` → `curl http://127.0.0.1:8502/_stcore/health` 返回 200。
+
 ## 怎么用这本手册
 
 1. **报错时** → 先看「0 急救区」，对不上再看「1 速查表」，还不行才翻「2 详解」。**别从头读。**

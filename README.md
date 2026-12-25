@@ -63,6 +63,8 @@ uvicorn main:app --reload
 
 **D41（2026-12-24）**：`app.py` 把 W6 的 API 接进 Gradio——`to_messages`（gradio 内容块→openai messages）+ `chat` 生成器（先 yield「正在思考…」）+ 异常分类提示 + Key 启动检查；`ChatInterface` 加标题/免责说明、`Chatbot(buttons=[...])` 清空按钮（清 `demo.chatbot_value` 同步清内部历史）。浏览器里 2 轮记忆 ✔、清空后「不记得」✔。
 
+**D42（2026-12-25）**：部署上线——Hugging Face 注册/登录被 418（网络层）挡住，改走 **Streamlit Community Cloud**：新建 `Zovoego/job-assistant` 仓库 + Streamlit 版 `app.py`（`st.chat_*` + `session_state` + 4 类异常兜底 + 清空对话）+ `requirements.txt`；Secrets 配 `DEEPSEEK_API_KEY`；公网地址 **https://job-assistant-ej5v7gtygdb2m6y2gjfdi.streamlit.app**（2 轮记忆 ✔、清空后不记得 ✔）。
+
 
 之前走过的：FastAPI（D26–D27：路径/查询参数、Pydantic、POST）→ Python 基础语法（变量/循环/函数/类）→ 文件读写与 JSON → git → SQL（建表/查询/分组/JOIN）→ Pandas 清洗。
 
@@ -70,6 +72,6 @@ uvicorn main:app --reload
 
 - W5 已完成 ✓（D33 已注册 DeepSeek 平台并跑通第一个 API 请求）
 - W6 已完成 ✓（D34–D38：参数与流式、多轮对话、JSON 输出与自修复、工具命令与异常处理）
-- W7：Gradio / Streamlit 部署到公网
+- W7：Gradio / Streamlit 部署到公网 —— **D42 已上线 Streamlit Cloud**（https://job-assistant-ej5v7gtygdb2m6y2gjfdi.streamlit.app）；待办：无加速器/手机访问验证、发同学试用
 - W8：RAG 问答系统
 - W9：项目打磨 + 第一版简历
