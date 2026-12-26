@@ -39,14 +39,6 @@ def valid_parentheses(s):
             stack.pop()              # ③ 配对成功 → 弹出
     return not stack                 # 遍历完栈空才是 True（防 "(" 这种剩余）
 
-    # pairs = {")": "(", "]": "[", "}": "{"}
-    # stack = []
-    # for ch in s:
-    #     if ch == "(" or "[" or "{":
-    #         stack.append(ch)
-    #     if ch == ")" or "]" or "}":
-
-
 print(valid_parentheses("()"))
 print(valid_parentheses("()[]{}"))
 print(valid_parentheses("(]"))

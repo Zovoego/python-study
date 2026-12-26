@@ -62,7 +62,11 @@ def longest_common_prefix(strs):
 
     if strs == []:
         return ""
-    min_len = min(len(s) for s in strs)                       # 比较每一个字符串的数量，来确定遍历次数
+    # min_len = min(len(s) for s in strs)                       # 比较每一个字符串的数量，来确定遍历次数
+    line = []
+    for s in strs:
+        line.append(len(s))
+    min_len = min(line)
     for i in range(min_len):
         j = 1
         while j < len(strs):

@@ -4,7 +4,7 @@
 > 复盘**不复读**：先看两个 TOP 5 → 再看这周的条目 → 最后勾复查框。
 > 报错怎么修，去翻 `errors.md`。
 
-**进度：D1–D42（2026-11-12 ~ 12-25）｜94 条坑 ｜ 125 条方法。**
+**进度：D1–D43（2026-11-12 ~ 12-26）｜97 条坑 ｜ 128 条方法。**
 
 ---
 
@@ -165,6 +165,29 @@
 ---
 
 # 三、错题（新的在上面）
+
+## 2026-12-26（D43 · 部署上线：ModelScope 创空间）
+
+### 1. Streamlit Cloud 的「public and searchable」≠ 不用登录
+
+- **现象**：Sharing 里明明是「This app is public and searchable」，手机/无痕打开还是「Please sign in to continue」；连两个官方 demo（uber-nyc-pickups、hello）匿名访问也是 303 → 404。
+- **查证**：匿名 GET 被 303 跳到 /login → 结论：**Streamlit Community Cloud 的公开应用也要求查看者登录 Streamlit 账号**，不适合「发给同学打开」。
+- **教训**：平台的「public」字样要**用无痕窗口实测**再信；能不能匿名访问，决定链接能不能发人。
+- 标签：`[划边界]`
+
+### 2. 换平台：HF（418）→ Streamlit（要登录）→ ModelScope 创空间（国内直连免登录）
+
+- **现象**：HF 注册/登录 418（网络层）；Streamlit 匿名要登录；一天没上线。
+- **正解**：换国内平台 **ModelScope 创空间**（Gradio 原生、公开链接免登录、免费 CPU）。`deploy/app.py` 基本原样复用，只把 README 的 HF frontmatter 去掉。
+- **教训**：**部署的瓶颈常在平台访问性**，不在代码；选平台先问三句：国内能直连吗？查看者要登录吗？支持我的框架吗？
+- 标签：`[划边界]`
+
+### 3. 平台 Gradio 版本（6.29.1）≠ 本地（6.34.0）
+
+- **现象**：ModelScope 部署设置里 SDK 版本是 6.29.1，本地 venv 是 6.34.0；担心 `buttons=` / `chatbot_value` / 生成器 fn 不兼容。
+- **结果**：原样部署一次成功——`ChatInterface(fn=chat, chatbot=chatbot, title=..., description=...)`、生成器 `yield`、`Chatbot(buttons=[...])`、`chatbot_value` 在 6.29.1 都可用。
+- **教训**：跨版本部署优先用**稳定标准用法**（别用冷门参数）；版本写进 requirements，日志报错再调。
+- 标签：`[划边界]`
 
 ## 2026-12-25（D42 · 部署：HF 被拦 → 改走 Streamlit Cloud）
 
@@ -1448,6 +1471,25 @@ SELECT city, MAX(salary) FROM jobs GROUP BY city ORDER BY city DESC   -- 错
 ---
 
 # 四、正确的方法（新的在上面）
+
+## 2026-12-26（D43 · 部署上线：ModelScope 创空间）
+
+### 1. ModelScope 创空间上线五步
+
+- **做法**：① modelscope.cn 注册/登录 → 创空间 → 我要创建 ② 填英文名 `job-assistant`、公开、随机封面 → 创建 ③ 空间文件页拖入三件套 `app.py` / `requirements.txt` / `README.md` ④ 部署设置：Gradio（默认 6.29.1）+ 免费 CPU + 「添加密文变量」`DEEPSEEK_API_KEY`=sk-xxx ⑤ 确认并部署 → 等运行中 → 打开 `https://www.modelscope.cn/studios/Zovoego/job-assistant`
+- 上线后：无痕窗口匿名打开 ✔、2 轮记忆 ✔、正在思考… ✔、清空 ✔、标题/免责 ✔。
+- 标签：`[拆开写]`
+
+### 2. 三件套：app.py / requirements.txt / README.md
+
+- **做法**：`app.py` 用 D41 的 Gradio 版（`os.environ` 读 Key、`to_messages`、生成器 chat、异常 4 类）；`requirements.txt` 写 `gradio==6.34.0`、`openai==3.70.0`（平台用 6.29.1 也能跑）；`README.md` 只留标题+一句说明（HF 的 frontmatter 删掉）。
+- 上传前在 `E:\PythonStudy\deploy_modelscope\` 放一份干净的（别把整个项目拖上去）。
+- 标签：`[拆开写]`
+
+### 3. 验收：无痕窗口 + 手机流量
+
+- **做法**：登录态下页面正常不算过；**无痕窗口/手机流量**打开再看一遍：能看、能聊、2 轮记住、清空后不记得 → 才算「发给同学能打开」。
+- 标签：`[测脏数据]`
 
 ## 2026-12-25（D42 · 部署：HF 被拦 → 改走 Streamlit Cloud）
 

@@ -2327,6 +2327,31 @@ DEEPSEEK_API_KEY = "sk-你的key"
 
 - `streamlit run app.py --server.headless true --server.port 8502` → `curl http://127.0.0.1:8502/_stcore/health` 返回 200。
 
+## 29. 部署到 ModelScope 创空间（D43）
+
+### 29.1 为什么是 ModelScope
+
+- HF：国内注册/登录 418（网络层）；Streamlit Cloud：查看者需登录（匿名 303→404）；ModelScope 创空间：国内直连、公开链接免登录、支持 Gradio、免费 CPU。
+
+### 29.2 创建创空间
+
+- modelscope.cn → 创空间 → 我要创建：英文名 `job-assistant`、中文名、公开、License 默认、描述、**随机封面（必填）** → 创建。
+- 创建后在「空间文件」上传三件套；「部署设置」：框架 **Gradio**（默认 6.29.1）、云资源 **免费 CPU（2v/8G）**、镜像默认、OAuth 关闭。
+- 密文变量：+ 添加密文变量 → `DEEPSEEK_API_KEY` = `sk-...` → 确认并部署。
+
+### 29.3 文件与依赖
+
+- `app.py`（`os.environ.get("DEEPSEEK_API_KEY")` 启动检查）、`requirements.txt`（`gradio==6.34.0`、`openai==3.70.0`）、`README.md`（不要 HF frontmatter）。
+- 上传建议用 `E:\PythonStudy\deploy_modelscope\` 的干净三件套。
+
+### 29.4 平台版本 vs 本地
+
+- 平台 Gradio 6.29.1 / 本地 6.34.0：`ChatInterface`、`Chatbot(buttons=...)`、`chatbot_value`、生成器 `fn` 均兼容，一次部署成功。
+
+### 29.5 验收
+
+- 状态「运行中」→ 无痕窗口/手机流量打开 `https://www.modelscope.cn/studios/Zovoego/job-assistant` → 能对话、2 轮记忆、正在思考…、清空、标题+免责。
+
 ## 怎么用这本手册
 
 1. **报错时** → 先看「0 急救区」，对不上再看「1 速查表」，还不行才翻「2 详解」。**别从头读。**
