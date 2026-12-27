@@ -67,6 +67,8 @@ uvicorn main:app --reload
 
 **D43（2026-12-26）**：部署上线——Streamlit Cloud 的公开 app 仍要求查看者登录（匿名 303→404），HF 国内 418 → 改走 **ModelScope 创空间**（Gradio 版 `deploy/app.py` + `requirements.txt` + 精简 `README.md`，密文变量配 `DEEPSEEK_API_KEY`）；公网地址 **https://www.modelscope.cn/studios/Zovoego/job-assistant**（无痕窗口免登录可开、2 轮记忆 ✔、正在思考… ✔、清空 ✔）。
 
+**D44（2026-12-27）**：★ 里程碑——公网链接发出去：无痕窗口免登录 ✔、手机 5G 流量打开 ✔、同学「可以使用」✔；刷题 53 最大子数组和（Kadane `cur/best`，O(n)/O(1)）、70 爬楼梯（`f(n)=f(n-1)+f(n-2)` 滚动，O(1) 空间）；W7 复盘 + 周总结。
+
 
 之前走过的：FastAPI（D26–D27：路径/查询参数、Pydantic、POST）→ Python 基础语法（变量/循环/函数/类）→ 文件读写与 JSON → git → SQL（建表/查询/分组/JOIN）→ Pandas 清洗。
 
@@ -74,6 +76,6 @@ uvicorn main:app --reload
 
 - W5 已完成 ✓（D33 已注册 DeepSeek 平台并跑通第一个 API 请求）
 - W6 已完成 ✓（D34–D38：参数与流式、多轮对话、JSON 输出与自修复、工具命令与异常处理）
-- W7：Gradio / Streamlit 部署到公网 —— **D43 已上线 ModelScope 创空间**（https://www.modelscope.cn/studios/Zovoego/job-assistant，免登录可访问）；Streamlit 版 D42 也保留；待办：D44 发同学试用 + 刷题 53/70
+- W7 已完成 ✓（D40–D44：Gradio 入门 → 接 API → 部署上线 → 手机流量+同学试用；公网地址 https://www.modelscope.cn/studios/Zovoego/job-assistant）；待做 D45–D46：界面优化/错误兜底、发 3 个同学收建议
 - W8：RAG 问答系统
 - W9：项目打磨 + 第一版简历
