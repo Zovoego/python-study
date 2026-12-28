@@ -69,6 +69,8 @@ uvicorn main:app --reload
 
 **D44（2026-12-27）**：★ 里程碑——公网链接发出去：无痕窗口免登录 ✔、手机 5G 流量打开 ✔、同学「可以使用」✔；刷题 53 最大子数组和（Kadane `cur/best`，O(n)/O(1)）、70 爬楼梯（`f(n)=f(n-1)+f(n-2)` 滚动，O(1) 空间）；W7 复盘 + 周总结。
 
+**D45（2026-12-28）**：界面优化 + 错误兜底——ModelScope 版 `app.py` 加「一句话说明 + 3 个示例问题（examples）+ 首次响应约 5 秒提示」，重新上传 → 重新部署 → 无痕刷新验证示例可点 ✔；刷题 94 中序遍历（递归 + 栈迭代）、104 最大深度复习（闭卷 `1+max(左,右)`）。
+
 
 之前走过的：FastAPI（D26–D27：路径/查询参数、Pydantic、POST）→ Python 基础语法（变量/循环/函数/类）→ 文件读写与 JSON → git → SQL（建表/查询/分组/JOIN）→ Pandas 清洗。
 
@@ -76,6 +78,6 @@ uvicorn main:app --reload
 
 - W5 已完成 ✓（D33 已注册 DeepSeek 平台并跑通第一个 API 请求）
 - W6 已完成 ✓（D34–D38：参数与流式、多轮对话、JSON 输出与自修复、工具命令与异常处理）
-- W7 已完成 ✓（D40–D44：Gradio 入门 → 接 API → 部署上线 → 手机流量+同学试用；公网地址 https://www.modelscope.cn/studios/Zovoego/job-assistant）；待做 D45–D46：界面优化/错误兜底、发 3 个同学收建议
+- W7 已完成 ✓（D40–D44：Gradio 入门 → 接 API → 部署上线 → 手机流量+同学试用；公网地址 https://www.modelscope.cn/studios/Zovoego/job-assistant）；D45 界面优化/示例问题/首次响应提示已完成；待做 D46：发 3 个同学收建议
 - W8：RAG 问答系统
 - W9：项目打磨 + 第一版简历

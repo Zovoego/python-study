@@ -52,7 +52,11 @@ def max_depth(root):
 # 根 3：1 + max(1,2) = 3
 # if root is None: return 0 是递归出口——走到空节点就返回 0，否则永远递归下去。
 
-print(max_depth(build_tree([3,9,20,None,None,15,7])))
-print(max_depth(build_tree([1,None,2])))
-print(max_depth(build_tree([])))
+# print(max_depth(build_tree([3,9,20,None,None,15,7])))
+# print(max_depth(build_tree([1,None,2])))
+# print(max_depth(build_tree([])))
 # print(build_tree([3,9,20,None,None,15,7]))
+print(max_depth(build_tree([3, 9, 20, None, None, 15, 7])))  # 3
+print(max_depth(build_tree([1, None, 2])))                   # 2
+print(max_depth(build_tree([])))                              # 0
+print(max_depth(build_tree([1])))                             # 1
