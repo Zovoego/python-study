@@ -71,6 +71,8 @@ uvicorn main:app --reload
 
 **D45（2026-12-28）**：界面优化 + 错误兜底——ModelScope 版 `app.py` 加「一句话说明 + 3 个示例问题（examples）+ 首次响应约 5 秒提示」，重新上传 → 重新部署 → 无痕刷新验证示例可点 ✔；刷题 94 中序遍历（递归 + 栈迭代）、104 最大深度复习（闭卷 `1+max(左,右)`）。
 
+**D46（2026-12-29）**：W7 收尾——按同学反馈（「更像聊天助手」「没有真实岗位数据源」）把定位改成「岗位助手」：`deploy/app.py` 加 SYSTEM 四段结构 + 无关拒答例外 + 示例问题 + 说明；该反馈的「真实数据源」留给 W8（RAG + 岗位库）。顺手按审查建议做了错误文案脱敏、500 字输入限制、`history[-10:]`、`temperature/max_tokens/timeout`、`concurrency_limit=2`，并修复 `except APIStatusError` 非 402 分支漏 yield 的 bug。本地 + 线上无痕 4 项验证全过 ✔；W7 验收「公网 URL，3 个同学能打开并正常对话」✔
+
 
 之前走过的：FastAPI（D26–D27：路径/查询参数、Pydantic、POST）→ Python 基础语法（变量/循环/函数/类）→ 文件读写与 JSON → git → SQL（建表/查询/分组/JOIN）→ Pandas 清洗。
 
@@ -78,6 +80,6 @@ uvicorn main:app --reload
 
 - W5 已完成 ✓（D33 已注册 DeepSeek 平台并跑通第一个 API 请求）
 - W6 已完成 ✓（D34–D38：参数与流式、多轮对话、JSON 输出与自修复、工具命令与异常处理）
-- W7 已完成 ✓（D40–D44：Gradio 入门 → 接 API → 部署上线 → 手机流量+同学试用；公网地址 https://www.modelscope.cn/studios/Zovoego/job-assistant）；D45 界面优化/示例问题/首次响应提示已完成；待做 D46：发 3 个同学收建议
+- W7 已完成 ✓（D40–D44：Gradio 入门 → 接 API → 部署上线 → 手机流量+同学试用；公网地址 https://www.modelscope.cn/studios/Zovoego/job-assistant）；D45 界面优化/示例问题/首次响应提示已完成；D46 按反馈改定位 + 收尾完成 ✔
 - W8：RAG 问答系统
 - W9：项目打磨 + 第一版简历

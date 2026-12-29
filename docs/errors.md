@@ -2358,3 +2358,38 @@ DEEPSEEK_API_KEY = "sk-你的key"
 2. **当天结束** → 去 `journal.md` 最上面加一条（四行，5 分钟）。
 3. **每周日** → 打开 `journal.md`，先看两个 TOP 5，再勾这周的复查框。
 4. **查某个容器怎么用** → 「3 容器速查」。
+
+---
+
+## 30. 部署更新与审查：上传层级、0.0.0.0 与流式 delta（D46）
+
+### 30.1 「重新上传」的三种坑
+
+- 点「选择文件」→ 浏览器弹「选择此文件夹」：**只显示目录**（`deploy` 里只看到 `__pycache__`），不是没权限。
+- 拖整个 `deploy` 文件夹 → 传成 `deploy/app.py` 子目录，根目录 `app.py` 不变（或根目录被清 → 构建失败）。
+- 正解：拖**三个文件**到上传区；传完看「空间内容」：根目录 `app.py` / `requirements.txt` / `README.md`，无 `deploy/` 目录。
+
+### 30.2 `0.0.0.0` 是绑定地址，不是浏览器地址
+
+- 本地：`demo.launch(server_name="0.0.0.0", server_port=7860)` 之后，浏览器开 `127.0.0.1:7860`（或 `localhost:7860`）；开 `0.0.0.0:7860` 在 Windows 报 `ERR_ADDRESS_INVALID (-108)`。
+- 线上容器：绑 `0.0.0.0` 才对（外部流量进入）。
+
+### 30.3 流式 chunk 用 `delta` 不是 `message`
+
+```python
+for chunk in resp:                        # stream=True 时 resp 是迭代器
+    piece = chunk.choices[0].delta.content or ""
+    buf += piece
+    yield buf
+```
+- 非流式才是 `resp.choices[0].message.content`；审查建议里把流式写成 `.message.content` 是错的。
+- try 必须包住**迭代过程**（异常可能中途发生）。
+
+### 30.4 对外文案脱敏 + 内部日志
+
+- 对外统一：「服务暂时不可用」「网络有点慢或暂时不可用」「服务暂时繁忙」「出错了」——不暴露 Key 名、余额、平台充值。
+- 内部：`print(f"内部错误：{type(e).__name__} {e}")` 只进日志；`except APIStatusError` 每个分支都必须 yield，非 402 分支漏 yield 会把错误吞掉（界面卡「正在思考…」）。
+
+### 30.5 给公开应用加"护栏"
+
+- `len(message) > 500` 限长；`history[-10:]` 截断历史；`temperature=0.7 / max_tokens=800 / timeout=30`；`concurrency_limit=2`。
