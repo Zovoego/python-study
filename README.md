@@ -74,6 +74,10 @@ uvicorn main:app --reload
 **D46（2026-12-29）**：W7 收尾——按同学反馈（「更像聊天助手」「没有真实岗位数据源」）把定位改成「岗位助手」：`deploy/app.py` 加 SYSTEM 四段结构 + 无关拒答例外 + 示例问题 + 说明；该反馈的「真实数据源」留给 W8（RAG + 岗位库）。顺手按审查建议做了错误文案脱敏、500 字输入限制、`history[-10:]`、`temperature/max_tokens/timeout`、`concurrency_limit=2`，并修复 `except APIStatusError` 非 402 分支漏 yield 的 bug。本地 + 线上无痕 4 项验证全过 ✔；W7 验收「公网 URL，3 个同学能打开并正常对话」✔
 
 
+**D47（2026-12-31）**：RAG 原理日——embedding 是「文字 → 固定长度向量，语义近则方向近」；余弦相似度 0.9 很像 / 0.1 几乎无关；RAG 7 步（文档→切块→向量→存库→问题→检索→生成）；为什么不能直接丢整篇文档（模型没你的资料 / 上下文窗口有限 / 贵慢且干扰）；手算余弦 2 题 + 口述 7 步。
+
+**D48（2027-01-01）**：手写 embedding 检索——`src/basics/d48_embed.py`（SiliconFlow `BAAI/bge-m3`，1024 维）：读 `jobs_d31_clean.csv` 拼 20/100 段 → `embed` → 手写 `cosine` → 排序取 top3；验证了「检索上限 = 素材上限」：20 条库问北京/Python 只能凑 0.48 的无关结果（库里 0 条北京/0 条 Python），换匹配问题 0.60–0.72 命中、扩到 100 条库北京岗位召回 0.58。也踩了 CSV 表头 BOM 的坑（读也要 `utf-8-sig`）。
+
 之前走过的：FastAPI（D26–D27：路径/查询参数、Pydantic、POST）→ Python 基础语法（变量/循环/函数/类）→ 文件读写与 JSON → git → SQL（建表/查询/分组/JOIN）→ Pandas 清洗。
 
 ## 接下来
@@ -81,5 +85,5 @@ uvicorn main:app --reload
 - W5 已完成 ✓（D33 已注册 DeepSeek 平台并跑通第一个 API 请求）
 - W6 已完成 ✓（D34–D38：参数与流式、多轮对话、JSON 输出与自修复、工具命令与异常处理）
 - W7 已完成 ✓（D40–D44：Gradio 入门 → 接 API → 部署上线 → 手机流量+同学试用；公网地址 https://www.modelscope.cn/studios/Zovoego/job-assistant）；D45 界面优化/示例问题/首次响应提示已完成；D46 按反馈改定位 + 收尾完成 ✔
-- W8：RAG 问答系统
+- W8（进行中）：RAG 问答系统——D47 原理 ✓、D48 手写 embedding 检索 ✓；接下来 D49 chromadb、D50 切块、D51 RAG 接入、D52 调优
 - W9：项目打磨 + 第一版简历

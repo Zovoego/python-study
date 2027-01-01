@@ -2393,3 +2393,59 @@ for chunk in resp:                        # stream=True 时 resp 是迭代器
 ### 30.5 给公开应用加"护栏"
 
 - `len(message) > 500` 限长；`history[-10:]` 截断历史；`temperature=0.7 / max_tokens=800 / timeout=30`；`concurrency_limit=2`。
+
+## 31. RAG 与向量检索：BOM、embedding 与 chromadb 自定义（D47–D48）
+
+### 31.1 CSV 表头 BOM → KeyError '岗位名'
+
+`utf-8-sig` 写的 CSV 用 `encoding="utf-8"` 读 → 第一个列名带 `\ufeff`，`d['岗位名']` 取不到。**读也用 `utf-8-sig`**（或 `header[0].lstrip("\ufeff")`）。
+
+### 31.2 embedding 调用（SiliconFlow bge-m3）
+
+```python
+import os
+from openai import OpenAI
+
+client = OpenAI(api_key=os.environ["SILICONFLOW_API_KEY"], base_url="https://api.siliconflow.cn/v1")
+resp = client.embeddings.create(model="BAAI/bge-m3", input=texts)   # input 传 list 省调用
+vecs = [d.embedding for d in resp.data]                             # 1024 维
+```
+
+SiliconFlow 的 Key 形如 `pk-...`（DeepSeek 是 `sk-...`）；`base_url` 要换成 `https://api.siliconflow.cn/v1`。一次传 100 条若报批量上限 → 每 20 条一批。
+
+### 31.3 余弦相似度手写
+
+```python
+from math import sqrt
+def cosine(a, b):
+    return sum(x*y for x, y in zip(a, b)) / (sqrt(sum(x*x for x in a)) * sqrt(sum(y*y for y in b)))
+```
+
+0.9 很像、0.1 几乎无关；**看排序不看绝对值**（没有「0.5 以下不相关」的阈值）。
+
+### 31.4 chromadb 默认 embedding 下载太慢 → 自定义 EmbeddingFunction 复用 bge-m3
+
+默认用 all-MiniLM-L6-v2 ONNX（~80MB）从 HF 下（实测 5 分钟才 4MB）。改用：
+
+```python
+import chromadb
+from chromadb import EmbeddingFunction
+
+class BgeEF(EmbeddingFunction):
+    def __call__(self, input):
+        return embed(input)      # 复用上面的 SiliconFlow embed()
+    def name(self):
+        return "bge-m3"
+
+db = chromadb.PersistentClient(path="data/chroma")
+col = db.get_or_create_collection(name="jobs_bge", embedding_function=BgeEF())
+```
+
+集合名要 3–512 字符（字母数字 . _ -）；`t` 这种短名会报 `InvalidArgumentError`。出现 `DeprecationWarning: __init__` 可忽略。
+
+### 31.5 其他小坑
+
+- `texts` 里混进 dict（`texts.append(dict(...))`）→ embed 报错；要 append 拼好的字符串。
+- 忘了 `vecs = embed(texts)` → `NameError: name 'vecs' is not defined`。
+- `sqrt` 未 import → `NameError: name 'sqrt' is not defined`。
+- `res["distances"]` 在 cosine 空间 = `1 − 相似度`（0.30 ↔ 相似 0.70）。
