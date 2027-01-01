@@ -2449,3 +2449,14 @@ col = db.get_or_create_collection(name="jobs_bge", embedding_function=BgeEF())
 - 忘了 `vecs = embed(texts)` → `NameError: name 'vecs' is not defined`。
 - `sqrt` 未 import → `NameError: name 'sqrt' is not defined`。
 - `res["distances"]` 在 cosine 空间 = `1 − 相似度`（0.30 ↔ 相似 0.70）。
+
+### 31.6 chroma 的 distance 是 L2 平方距离，不是 1 − cos
+
+chroma 1.x 默认空间是 l2；bge-m3 向量已归一化 → `d = 2 − 2·cos`，即 **`cos = 1 − d/2`**。
+实测：问「北京招 Python」d = 0.825/0.841/0.884 → cos = 0.5875/0.5795/0.558，与 D48 手算一致。
+判读：d < 0.8 ≈ 比较像（cos>0.6）；d ≈ 1（cos 0.5）勉强；d > 1 基本不相关。
+
+### 31.7 用法注意
+
+- `PersistentClient(path="data/chroma")` 落盘；`if col.count() == 0: col.add(...)` 幂等（重启后「已有数据，跳过」）。
+- 字面命中 ≠ 匹配：`广州` 只出现在公司名「广州优岸美致时装有限公司」里；`运营` 9 条里 7 条是「AFC运营设备维修 / 轨道运营公司」——关键词覆盖要按字段值看，别按字符串看。

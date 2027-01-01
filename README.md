@@ -78,6 +78,8 @@ uvicorn main:app --reload
 
 **D48（2027-01-01）**：手写 embedding 检索——`src/basics/d48_embed.py`（SiliconFlow `BAAI/bge-m3`，1024 维）：读 `jobs_d31_clean.csv` 拼 20/100 段 → `embed` → 手写 `cosine` → 排序取 top3；验证了「检索上限 = 素材上限」：20 条库问北京/Python 只能凑 0.48 的无关结果（库里 0 条北京/0 条 Python），换匹配问题 0.60–0.72 命中、扩到 100 条库北京岗位召回 0.58。也踩了 CSV 表头 BOM 的坑（读也要 `utf-8-sig`）。
 
+**D49（2027-01-01）**：chromadb 存向量 + 查询——`src/basics/d49_chroma.py`：`PersistentClient(path="data/chroma")` + 自定义 `EmbeddingFunction`（复用 bge-m3，避开默认 ONNX 模型下载）→ `col.add` 100 条 → `col.query` 返回 top3 + distance；重启再跑「已有数据，跳过: 100」幂等；实测 chroma 的 distance 是 L2 平方距离（`cos = 1 − d/2`，0.825 ↔ 0.587 与 D48 手算对上）；也发现「广州/运营/成都/测试」在库里其实没有真正匹配（关键词只在公司名里）。
+
 之前走过的：FastAPI（D26–D27：路径/查询参数、Pydantic、POST）→ Python 基础语法（变量/循环/函数/类）→ 文件读写与 JSON → git → SQL（建表/查询/分组/JOIN）→ Pandas 清洗。
 
 ## 接下来
@@ -85,5 +87,5 @@ uvicorn main:app --reload
 - W5 已完成 ✓（D33 已注册 DeepSeek 平台并跑通第一个 API 请求）
 - W6 已完成 ✓（D34–D38：参数与流式、多轮对话、JSON 输出与自修复、工具命令与异常处理）
 - W7 已完成 ✓（D40–D44：Gradio 入门 → 接 API → 部署上线 → 手机流量+同学试用；公网地址 https://www.modelscope.cn/studios/Zovoego/job-assistant）；D45 界面优化/示例问题/首次响应提示已完成；D46 按反馈改定位 + 收尾完成 ✔
-- W8（进行中）：RAG 问答系统——D47 原理 ✓、D48 手写 embedding 检索 ✓；接下来 D49 chromadb、D50 切块、D51 RAG 接入、D52 调优
+- W8（进行中）：RAG 问答系统——D47 原理 ✓、D48 手写 embedding 检索 ✓、D49 chromadb 存向量+查询 ✓；接下来 D50 切块、D51 RAG 接入、D52 调优
 - W9：项目打磨 + 第一版简历
