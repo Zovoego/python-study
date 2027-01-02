@@ -2460,3 +2460,47 @@ chroma 1.x 默认空间是 l2；bge-m3 向量已归一化 → `d = 2 − 2·cos`
 
 - `PersistentClient(path="data/chroma")` 落盘；`if col.count() == 0: col.add(...)` 幂等（重启后「已有数据，跳过」）。
 - 字面命中 ≠ 匹配：`广州` 只出现在公司名「广州优岸美致时装有限公司」里；`运营` 9 条里 7 条是「AFC运营设备维修 / 轨道运营公司」——关键词覆盖要按字段值看，别按字符串看。
+
+## 32. 切块、元数据与过滤（D50）
+
+### 32.1 切块参数：先分组量长度，再定 size/overlap
+
+按 `城市` 分组 51 篇（最长 870、最短 52、北京 518）；`size=500, overlap=50` → 257 块（min 52 / max 500 / avg 421）；`docs/journal.md` 91715 字 → 204 块（尾块 365）。
+滑动窗口：`start += size - overlap`；`while start < len(text): chunks.append(text[start:start+size])`。
+
+### 32.2 元数据与入库
+
+```python
+db = chromadb.PersistentClient(path="data/chroma")
+col = db.get_or_create_collection(name="jobs_kb", embedding_function=BgeEF())
+for name, text in docs:
+    for i, ch in enumerate(split_text(text)):
+        ids.append(f"{name}-{i}")
+        chunk_texts.append(ch)
+        metas.append({"source": "jobs_d31_clean.csv" if name != "journal" else "docs/journal.md",
+                      "title": f"{name}岗位" if name != "journal" else "journal",
+                      "city": name if name != "journal" else ""})
+if col.count() == 0:
+    col.add(ids=ids, documents=chunk_texts, metadatas=metas)
+```
+
+### 32.3 改切块参数要重建集合（增量入库 = 老块残留）
+
+`col.count() != 0` 直接跳过 → 改了 size/overlap 或文档后仍是旧块。重建：
+`db.delete_collection("jobs_kb")` 再 `get_or_create_collection(...)`；或换集合名（如 `jobs_kb_v2`）。
+
+### 32.4 where 过滤（混合库必用）
+
+```python
+col.query(query_texts=["北京招 Python 的岗位有哪些"], n_results=5,
+          where={"source": "jobs_d31_clean.csv"})   # 或 {"city": "北京"}
+```
+
+- 不过滤：top5 混进 3 块 journal（0.705/0.826/0.826）—— journal 里复盘也写了「北京」「Python」「embed」。
+- 过滤 source 后：北京 0.777、东城 0.832、长安 0.859、桥西 0.866、四川 0.925。
+- 过滤 city=北京：只剩北京 2 块——0.776（500 字块）与 0.941（68 字尾块）。
+
+### 32.5 切块观察
+
+- 北京篇 518 字 → 500 + 68（尾块偏短）；东城 870 → 500 + 420；想整篇不切可把 size 调到 900。
+- 语义相似 ≠ 真相关：检索只是排序，是否答得上要交给 D51 的 Prompt 兜底（「无关就说没有」）。

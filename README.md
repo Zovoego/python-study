@@ -80,6 +80,8 @@ uvicorn main:app --reload
 
 **D49（2027-01-01）**：chromadb 存向量 + 查询——`src/basics/d49_chroma.py`：`PersistentClient(path="data/chroma")` + 自定义 `EmbeddingFunction`（复用 bge-m3，避开默认 ONNX 模型下载）→ `col.add` 100 条 → `col.query` 返回 top3 + distance；重启再跑「已有数据，跳过: 100」幂等；实测 chroma 的 distance 是 L2 平方距离（`cos = 1 − d/2`，0.825 ↔ 0.587 与 D48 手算对上）；也发现「广州/运营/成都/测试」在库里其实没有真正匹配（关键词只在公司名里）。
 
+**D50（2027-01-02）**：切块 + 元数据 + 入库 `jobs_kb`——按 `城市` 分组 51 篇 + `docs/journal.md` 长文，`split_text(size=500, overlap=50)` → 257 块（min 52 / max 500 / avg 421；journal 91715 字 → 204 块）；每条带元数据 `source/title/city`，幂等入库（再跑「已有数据，跳过: 257」）；发现混合库 top5 会混进 journal 块（journal 也含「北京」「Python」）→ 用 `where={"source": ...}` / `where={"city": "北京"}` 过滤后全是岗位块；同时看到「语义相似 ≠ 真相关」（北京问题 top5 仍有长安/桥西/四川）→ 交给 D51 的 Prompt 兜底。
+
 之前走过的：FastAPI（D26–D27：路径/查询参数、Pydantic、POST）→ Python 基础语法（变量/循环/函数/类）→ 文件读写与 JSON → git → SQL（建表/查询/分组/JOIN）→ Pandas 清洗。
 
 ## 接下来
@@ -87,5 +89,5 @@ uvicorn main:app --reload
 - W5 已完成 ✓（D33 已注册 DeepSeek 平台并跑通第一个 API 请求）
 - W6 已完成 ✓（D34–D38：参数与流式、多轮对话、JSON 输出与自修复、工具命令与异常处理）
 - W7 已完成 ✓（D40–D44：Gradio 入门 → 接 API → 部署上线 → 手机流量+同学试用；公网地址 https://www.modelscope.cn/studios/Zovoego/job-assistant）；D45 界面优化/示例问题/首次响应提示已完成；D46 按反馈改定位 + 收尾完成 ✔
-- W8（进行中）：RAG 问答系统——D47 原理 ✓、D48 手写 embedding 检索 ✓、D49 chromadb 存向量+查询 ✓；接下来 D50 切块、D51 RAG 接入、D52 调优
+- W8（进行中）：RAG 问答系统——D47 原理 ✓、D48 手写 embedding 检索 ✓、D49 chromadb 存向量+查询 ✓、D50 切块+元数据+入库 jobs_kb（257 块）与 where 过滤 ✓；接下来 D51 RAG 接入、D52 调优
 - W9：项目打磨 + 第一版简历
